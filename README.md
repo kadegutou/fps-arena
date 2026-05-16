@@ -18,6 +18,7 @@ Click **Start**, grant pointer lock, and play.
 | `Right Click` (middle button) | Aim down sights (ADS) |
 | `1` `2` `3` | Switch weapon (Pistol / Rifle / Shotgun) |
 | `R` | Reload |
+| `4` | Throw grenade (0.8s wind-up, cannot shoot during) |
 | `Space` | Jump |
 | `Shift` | Sprint (drains stamina) |
 | `Shift + Ctrl` | Slide (invincible during slide) |
@@ -59,6 +60,7 @@ Earn score by killing enemies. Spend it in the shop between waves.
 - **Combo system** — rapid kills build a combo multiplier that boosts score gain
 - **Headshots** — deal 2.5× damage and trigger a slow-motion effect
 - **Explosive barrels** — shoot barrels to detonate them, dealing AoE damage
+- **Grenades** — press 4 to throw; bounces 1-2 times, arms after 2.5s, deals up to 120 AoE damage with falloff
 - **Slide mechanic** — sprint then crouch to slide with invincibility frames
 - **Minimap** — radar showing walls, enemies (red), elites (orange), and the boss (purple)
 - **Damage numbers** — floating damage indicators for hits, headshots, and armor breaks

@@ -38,32 +38,49 @@ color:white;
 position:absolute;
 left:50%;
 top:50%;
-width:20px;
-height:20px;
-transform:translate(-50%,-50%) scale(1);
-transition:transform .08s;
+width:0;
+height:0;
+pointer-events:none;
+z-index:100;
+--ch-color:#ffffff;
+--ch-outline:#000000;
 }
 
-#crosshair::before,
-#crosshair::after{
-content:"";
+.ch-line{
 position:absolute;
-background:white;
-box-shadow:0 0 8px rgba(255,255,255,.8);
+background:var(--ch-color);
+box-shadow:0 0 0 1px var(--ch-outline),0 0 8px var(--ch-color);
 }
 
-#crosshair::before{
-width:20px;
-height:2px;
-left:0;
-top:9px;
-}
-
-#crosshair::after{
+.ch-top,.ch-bottom{
 width:2px;
-height:20px;
-left:9px;
-top:0;
+height:6px;
+left:-1px;
+}
+
+.ch-left,.ch-right{
+width:6px;
+height:2px;
+top:-1px;
+}
+
+.ch-center{
+position:absolute;
+width:2px;
+height:2px;
+left:-1px;
+top:-1px;
+opacity:0;
+background:var(--ch-color);
+box-shadow:0 0 0 1px var(--ch-outline);
+}
+
+#crosshairCircle{
+position:absolute;
+border-radius:50%;
+display:none;
+border:2px solid var(--ch-color);
+box-shadow:0 0 0 1px var(--ch-outline),0 0 10px var(--ch-color);
 }
 
 #hud{
@@ -296,7 +313,14 @@ height:100%;
 <body>
 
 <div id="ui">
-<div id="crosshair"></div>
+<div id="crosshair">
+<div class="ch-line ch-top"></div>
+<div class="ch-line ch-bottom"></div>
+<div class="ch-line ch-left"></div>
+<div class="ch-line ch-right"></div>
+<div class="ch-center"></div>
+<div id="crosshairCircle"></div>
+</div>
 
 <div
 id="adsDot"
@@ -416,6 +440,27 @@ overflow:hidden;
 <div id="pauseMenu" class="menu hidden">
 <h1>PAUSED</h1>
 <button id="resumeBtn">Resume</button>
+<button id="settingsBtn" style="margin-top:10px;">Settings</button>
+</div>
+
+<div id="crosshairSettings" class="menu hidden">
+<h2>CROSSHAIR</h2>
+<div id="chPresets" style="display:flex;gap:10px;margin:20px 0;flex-wrap:wrap;justify-content:center;max-width:400px;"></div>
+<div style="margin:15px 0;">
+<label>Custom: </label>
+<input type="color" id="chColorPicker" value="#ffffff">
+</div>
+<div style="margin:15px 0;">
+<label>Opacity: <span id="chOpacityVal">100%</span></label>
+<input type="range" id="chOpacitySlider" min="0.3" max="1" step="0.05" value="1">
+</div>
+<div style="margin:15px 0;">
+<label>
+<input type="checkbox" id="chOutlineCheck" checked> Black Outline
+</label>
+</div>
+<button id="chSaveBtn">Apply</button>
+<button id="chBackBtn">Back</button>
 </div>
 
 <div id="endMenu" class="menu hidden">
@@ -596,6 +641,56 @@ if(started&&!gameOver){
 }
 }
 });
+
+// crosshair settings
+const chSettings=document.getElementById('crosshairSettings');
+const chPresets=document.getElementById('chPresets');
+const chColorPicker=document.getElementById('chColorPicker');
+const chOpacitySlider=document.getElementById('chOpacitySlider');
+const chOpacityVal=document.getElementById('chOpacityVal');
+const chOutlineCheck=document.getElementById('chOutlineCheck');
+
+const presetColors=['#ffffff','#00ffcc','#33ff77','#ffff00','#ff66cc','#ff8800','#ff4444','#88ccff'];
+presetColors.forEach(function(c){
+    const div=document.createElement('div');
+    div.style.cssText='width:32px;height:32px;border-radius:4px;background:'+c+';cursor:pointer;border:2px solid #333;';
+    div.onclick=function(){
+        crosshairConfig.color=c;
+        chColorPicker.value=c;
+        applyCrosshairStyle();
+    };
+    chPresets.appendChild(div);
+});
+
+chColorPicker.addEventListener('input',function(e){
+    crosshairConfig.color=e.target.value;
+    applyCrosshairStyle();
+});
+
+chOpacitySlider.addEventListener('input',function(e){
+    crosshairConfig.opacity=parseFloat(e.target.value);
+    chOpacityVal.textContent=Math.round(crosshairConfig.opacity*100)+'%';
+    applyCrosshairStyle();
+});
+
+chOutlineCheck.addEventListener('change',function(e){
+    crosshairConfig.outlineColor=e.target.checked?'#000000':'transparent';
+    applyCrosshairStyle();
+});
+
+document.getElementById('chSaveBtn').onclick=function(){
+    saveCrosshairConfig();
+};
+
+document.getElementById('chBackBtn').onclick=function(){
+    chSettings.classList.add('hidden');
+    pauseMenu.classList.remove('hidden');
+};
+
+document.getElementById('settingsBtn').onclick=function(){
+    pauseMenu.classList.add('hidden');
+    chSettings.classList.remove('hidden');
+};
 
 //////////////////////////////////////////////////////////////
 // ===== 灯光 =====
@@ -1273,108 +1368,68 @@ function applyUpgrades(){
 const weapons=[
 {
 name:'Pistol',
-mag:15,
-baseMag:15,
-ammo:15,
-reserve:60,
-damage:34,
-baseDamage:34,
-spread:0.003,
-recoil:0.03,
-color:'#88ccff',
-wave:'square',
-fireRate:.35,
-auto:false
+mag:15,baseMag:15,ammo:15,reserve:60,
+damage:34,baseDamage:34,
+spread:0.003,recoil:0.03,
+wave:'square',fireRate:.35,auto:false,
+chBase:4,chRecoil:3,chMax:15
 },
 {
 name:'Rifle',
-mag:30,
-baseMag:30,
-ammo:30,
-reserve:120,
-damage:24,
-baseDamage:24,
-spread:0.008,
-recoil:0.06,
-color:'#ffaa33',
-wave:'sawtooth',
-fireRate:.09,
-auto:true
+mag:30,baseMag:30,ammo:30,reserve:120,
+damage:24,baseDamage:24,
+spread:0.008,recoil:0.06,
+wave:'sawtooth',fireRate:.09,auto:true,
+chBase:8,chRecoil:4,chMax:25
 },
 {
 name:'Shotgun',
-mag:8,
-baseMag:8,
-ammo:8,
-reserve:40,
-damage:18,
-baseDamage:18,
-spread:0.06,
-recoil:0.12,
-color:'#ff5533',
-wave:'triangle',
-fireRate:.7,
-auto:false
+mag:8,baseMag:8,ammo:8,reserve:40,
+damage:18,baseDamage:18,
+spread:0.06,recoil:0.12,
+wave:'triangle',fireRate:.7,auto:false,
+chBase:20,chRecoil:8,chMax:40
 },
 {
 name:'Grenade',
-mag:1,
-baseMag:1,
-ammo:1,
-reserve:3,
-damage:100,
-baseDamage:100,
-spread:0,
-recoil:0.01,
-color:'#33ff33',
-wave:'sine',
-fireRate:999,
-auto:false
+mag:1,baseMag:1,ammo:1,reserve:3,
+damage:100,baseDamage:100,
+spread:0,recoil:0.01,
+wave:'sine',fireRate:999,auto:false,
+chBase:8,chRecoil:0,chMax:8
 }
 ];
 
+// crosshair color config
+const crosshairConfig={color:'#ffffff',outlineColor:'#000000',outlineWidth:1,opacity:1.0,dotColor:'#ffffff',dotOpacity:1.0};
+(function(){
+    const saved=localStorage.getItem('fps_crosshair');
+    if(saved){try{Object.assign(crosshairConfig,JSON.parse(saved));}catch(e){}}
+})();
+function saveCrosshairConfig(){localStorage.setItem('fps_crosshair',JSON.stringify(crosshairConfig));}
+
+// cached crosshair DOM refs
+const chTop=document.querySelector('.ch-top');
+const chBottom=document.querySelector('.ch-bottom');
+const chLeft=document.querySelector('.ch-left');
+const chRight=document.querySelector('.ch-right');
+const chCenter=document.querySelector('.ch-center');
+const chCircle=document.getElementById('crosshairCircle');
+const chRoot=document.getElementById('crosshair');
+
+let crosshairSpread=0;
+let crosshairTarget=0;
+let firePenalty=0;
+let lastFireTime=0;
+
+function applyCrosshairStyle(){
+    chRoot.style.setProperty('--ch-color',crosshairConfig.color);
+    chRoot.style.setProperty('--ch-outline',crosshairConfig.outlineColor);
+    chRoot.style.opacity=crosshairConfig.opacity;
+}
+
 function updateCrosshair(){
-
-const w=weapons[currentWeapon];
-
-crosshair.innerHTML='';
-
-crosshair.style.border='none';
-
-if(currentWeapon===0){
-
-crosshair.style.width='20px';
-crosshair.style.height='20px';
-
-crosshair.innerHTML=`
-<div style="position:absolute;width:20px;height:2px;background:${w.color};top:9px"></div>
-<div style="position:absolute;width:2px;height:20px;background:${w.color};left:9px"></div>
-`;
-}
-
-if(currentWeapon===1){
-
-crosshair.innerHTML=`
-<div style="position:absolute;width:20px;height:2px;background:${w.color};top:9px"></div>
-<div style="position:absolute;width:2px;height:20px;background:${w.color};left:9px"></div>
-<div style="position:absolute;width:4px;height:4px;border-radius:50%;background:${w.color};left:8px;top:8px"></div>
-`;
-}
-
-if(currentWeapon===2){
-
-crosshair.style.width='24px';
-crosshair.style.height='24px';
-crosshair.style.border=`2px solid ${w.color}`;
-crosshair.style.borderRadius='50%';
-}
-
-if(currentWeapon===3){
-crosshair.style.width='32px';
-crosshair.style.height='32px';
-crosshair.style.border=`2px solid #33ff33`;
-crosshair.style.borderRadius='50%';
-}
+    applyCrosshairStyle();
 }
 
 let currentWeapon=1;
@@ -1385,7 +1440,6 @@ let fireCooldown=0;
 let recoilX = 0;
 let recoilY = 0;
 let adsLerp = 0;
-let crosshairScale = 1;
 
 function updateHUD(){
 
@@ -1406,106 +1460,277 @@ const weaponGroup = new THREE.Group();
 
 camera.add(weaponGroup);
 
-function createPistol(){
+// 标准化材质系统（全局共享）
+const matMetal = new THREE.MeshStandardMaterial({
+    color: 0x2a2a2a,
+    metalness: 0.85,
+    roughness: 0.35
+});
+const matPolymer = new THREE.MeshStandardMaterial({
+    color: 0x1a1a1a,
+    metalness: 0.0,
+    roughness: 0.92
+});
+const matWood = new THREE.MeshStandardMaterial({
+    color: 0x5c3a21,
+    metalness: 0.0,
+    roughness: 0.75
+});
+const matGlow = new THREE.MeshBasicMaterial({
+    color: 0x00ffcc
+});
 
+function createPistol(){
     const g = new THREE.Group();
 
-    const body = new THREE.Mesh(
-        new THREE.BoxGeometry(0.2,0.25,0.6),
-        new THREE.MeshStandardMaterial({
-            color:'#556677'
-        })
-    );
+    // 机匣/下枪身
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.45), matPolymer);
+    frame.position.set(0, -0.05, 0.1);
+    frame.castShadow = true;
+    g.add(frame);
 
-    const barrel = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.03,0.03,0.3,8),
-        new THREE.MeshStandardMaterial({
-            color:'#8899aa'
-        })
-    );
+    // 握把（后倾15°）
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.35, 0.18), matPolymer);
+    grip.position.set(0, -0.28, 0.15);
+    grip.rotation.x = Math.PI * 0.083;
+    grip.castShadow = true;
+    g.add(grip);
 
-    barrel.rotation.x = Math.PI/2;
-    barrel.position.z = -0.4;
+    // 滑套
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.18, 0.55), matMetal);
+    slide.position.set(0, 0.02, -0.05);
+    slide.castShadow = true;
+    slide.name = 'slide';
+    g.add(slide);
 
-    g.add(body);
+    // 枪管
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.4, 8), matMetal);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.02, -0.35);
     g.add(barrel);
+
+    // 扳机护圈（半环）
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 8, 16, Math.PI), matMetal);
+    guard.position.set(0, -0.12, 0.22);
+    guard.rotation.y = Math.PI / 2;
+    g.add(guard);
+
+    // 扳机
+    const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.03), matMetal);
+    trigger.position.set(0, -0.12, 0.25);
+    g.add(trigger);
+
+    // 弹匣底座
+    const magBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.16), matMetal);
+    magBase.position.set(0, -0.48, 0.15);
+    g.add(magBase);
+
+    // 准星
+    const frontSight = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.04, 0.02), matMetal);
+    frontSight.position.set(0, 0.12, -0.32);
+    g.add(frontSight);
+
+    // 照门
+    const rearSight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.02), matMetal);
+    rearSight.position.set(0, 0.12, 0.15);
+    g.add(rearSight);
 
     return g;
 }
 
 function createRifle(){
-
     const g = new THREE.Group();
 
-    const body = new THREE.Mesh(
-        new THREE.BoxGeometry(0.3,0.35,1.2),
-        new THREE.MeshStandardMaterial({
-            color:'#333333'
-        })
-    );
+    // 上机匣
+    const upperReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.65), matMetal);
+    upperReceiver.position.set(0, 0, 0.1);
+    upperReceiver.castShadow = true;
+    g.add(upperReceiver);
 
-    const scope = new THREE.Mesh(
-        new THREE.BoxGeometry(0.15,0.08,0.25),
-        new THREE.MeshStandardMaterial({
-            color:'#111111'
-        })
-    );
+    // 下机匣/握把座
+    const lowerReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.20, 0.40), matPolymer);
+    lowerReceiver.position.set(0, -0.22, 0.15);
+    lowerReceiver.castShadow = true;
+    g.add(lowerReceiver);
 
-    scope.position.y = 0.18;
+    // 握把（后倾10°）
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.32, 0.14), matPolymer);
+    grip.position.set(0, -0.42, 0.22);
+    grip.rotation.x = Math.PI * 0.055;
+    grip.castShadow = true;
+    g.add(grip);
 
-    g.add(body);
-    g.add(scope);
+    // 扳机护圈
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 16, Math.PI), matMetal);
+    guard.position.set(0, -0.22, 0.35);
+    guard.rotation.y = Math.PI / 2;
+    g.add(guard);
+
+    // 弹匣
+    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.45, 0.18), matPolymer);
+    mag.position.set(0, -0.55, 0.28);
+    mag.castShadow = true;
+    mag.name = 'mag';
+    g.add(mag);
+
+    // 弹匣底部圆头
+    const magBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 8), matPolymer);
+    magBottom.rotation.x = Math.PI / 2;
+    magBottom.position.set(0, -0.78, 0.28);
+    g.add(magBottom);
+
+    // 枪管
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 8), matMetal);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.02, -0.55);
+    g.add(barrel);
+
+    // 护木
+    const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.55), matPolymer);
+    handguard.position.set(0, -0.02, -0.35);
+    handguard.castShadow = true;
+    g.add(handguard);
+
+    // 枪口装置
+    const muzzleDevice = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.08, 8), matMetal);
+    muzzleDevice.rotation.x = Math.PI / 2;
+    muzzleDevice.position.set(0, 0.02, -0.92);
+    g.add(muzzleDevice);
+
+    // 枪托（后上倾20°）
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.20, 0.45), matPolymer);
+    stock.position.set(0, -0.05, 0.55);
+    stock.rotation.x = -Math.PI * 0.11;
+    stock.castShadow = true;
+    g.add(stock);
+
+    // 枪托垫
+    const stockPad = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.24, 0.06), matPolymer);
+    stockPad.position.set(0, -0.02, 0.78);
+    g.add(stockPad);
+
+    // 瞄准镜底座
+    const scopeBase = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.20), matMetal);
+    scopeBase.position.set(0, 0.16, 0.05);
+    g.add(scopeBase);
+
+    // 瞄准镜筒
+    const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.25, 8), matMetal);
+    scopeTube.rotation.x = Math.PI / 2;
+    scopeTube.position.set(0, 0.22, 0.05);
+    g.add(scopeTube);
+
+    // 瞄准镜目镜
+    const scopeRear = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 8), matPolymer);
+    scopeRear.rotation.x = Math.PI / 2;
+    scopeRear.position.set(0, 0.22, 0.20);
+    g.add(scopeRear);
+
+    // 瞄准镜物镜
+    const scopeFront = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 8), matPolymer);
+    scopeFront.rotation.x = Math.PI / 2;
+    scopeFront.position.set(0, 0.22, -0.10);
+    g.add(scopeFront);
 
     return g;
 }
 
 function createShotgun(){
-
     const g = new THREE.Group();
 
-    const body = new THREE.Mesh(
-        new THREE.BoxGeometry(0.4,0.4,0.9),
-        new THREE.MeshStandardMaterial({
-            color:'#5c4033'
-        })
-    );
+    // 机匣
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.30, 0.40), matMetal);
+    receiver.position.set(0, 0, 0);
+    receiver.castShadow = true;
+    g.add(receiver);
 
-    const barrel1 = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.04,0.04,0.5,8),
-        new THREE.MeshStandardMaterial({
-            color:'#aaaaaa'
-        })
-    );
+    // 双管
+    for (let s = -1; s <= 1; s += 2) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.85, 8), matMetal);
+        b.rotation.x = Math.PI / 2;
+        b.position.set(s * 0.05, 0.02, -0.55);
+        g.add(b);
+    }
 
-    const barrel2 = barrel1.clone();
+    // 泵动护木（木质）
+    const pump = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.35), matWood);
+    pump.position.set(0, -0.02, -0.40);
+    pump.castShadow = true;
+    pump.name = 'pump';
+    g.add(pump);
 
-    barrel1.rotation.x = Math.PI/2;
-    barrel2.rotation.x = Math.PI/2;
+    // 枪托（木质，后倾18°）
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.50), matWood);
+    stock.position.set(0, -0.02, 0.50);
+    stock.rotation.x = -Math.PI * 0.10;
+    stock.castShadow = true;
+    g.add(stock);
 
-    barrel1.position.set(-0.05,-0.08,-0.45);
-    barrel2.position.set(0.05,-0.08,-0.45);
+    // 枪托垫
+    const stockPad = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.26, 0.06), matPolymer);
+    stockPad.position.set(0, 0, 0.76);
+    g.add(stockPad);
 
-    g.add(body);
-    g.add(barrel1);
-    g.add(barrel2);
+    // 扳机护圈
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 8, 16, Math.PI), matMetal);
+    guard.position.set(0, -0.15, 0.22);
+    guard.rotation.y = Math.PI / 2;
+    g.add(guard);
+
+    // 照门
+    const rearSight = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.02), matMetal);
+    rearSight.position.set(0, 0.18, 0.15);
+    g.add(rearSight);
 
     return g;
 }
 
 function createGrenadeVM(){
-    const g=new THREE.Group();
-    const body=new THREE.Mesh(
-        new THREE.SphereGeometry(0.15,12,12),
-        new THREE.MeshStandardMaterial({color:'#335511'})
+    const g = new THREE.Group();
+
+    // 弹体
+    const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 0.18, 12),
+        new THREE.MeshStandardMaterial({ color: 0x335511, metalness: 0.0, roughness: 0.92 })
     );
-    const pin=new THREE.Mesh(
-        new THREE.TorusGeometry(0.1,0.02,6,8),
-        new THREE.MeshStandardMaterial({color:'#aaaaaa'})
-    );
-    pin.position.y=0.15;
-    pin.rotation.x=Math.PI/2;
+    body.rotation.x = Math.PI / 2;
     g.add(body);
-    g.add(pin);
+
+    // 顶部螺纹
+    const topThread = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.065, 0.03, 12),
+        matMetal
+    );
+    topThread.rotation.x = Math.PI / 2;
+    topThread.position.set(0, 0.10, 0);
+    g.add(topThread);
+
+    // 拉环
+    const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.04, 0.008, 6, 12),
+        matMetal
+    );
+    ring.position.set(0, 0.14, 0);
+    g.add(ring);
+
+    // 安全握片
+    const spoon = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.08, 0.02),
+        matPolymer
+    );
+    spoon.position.set(0, 0.03, 0.07);
+    g.add(spoon);
+
+    // 破片槽（3条环绕）
+    for (let i = -1; i <= 1; i++) {
+        const groove = new THREE.Mesh(
+            new THREE.TorusGeometry(0.061, 0.003, 4, 16),
+            matMetal
+        );
+        groove.position.set(i * 0.05, 0, 0);
+        g.add(groove);
+    }
+
     return g;
 }
 
@@ -1516,12 +1741,10 @@ const weaponModels = [
     createGrenadeVM()
 ];
 
-weaponModels.forEach(v=>{
-
-    v.position.set(0.4,-0.3,-0.8);
-
+weaponModels.forEach(v => {
+    v.position.set(0.45, -0.35, -0.9);
+    v.scale.setScalar(1.15);
     weaponGroup.add(v);
-
     v.visible = false;
 });
 
@@ -1529,7 +1752,7 @@ weaponModels[1].visible = true;
 
 let currentWeaponModel = weaponModels[1];
 let switchingWeapon = false;
-let weaponSwitchTargetY = -0.3;
+let weaponSwitchTargetY = -0.35;
 
 scene.add(camera);
 
@@ -2854,12 +3077,31 @@ weapons[currentWeapon].recoil
 recoilY +=
 (Math.random()-0.5)*0.02;
 
-crosshairScale = 1.6;
+firePenalty += w.chRecoil;
+firePenalty = Math.min(firePenalty, w.chMax);
+lastFireTime = performance.now();
 
-muzzle.color.set(w.color);
+muzzle.color.set('#ffaa33');
 muzzle.intensity=4;
 
 currentWeaponModel.position.z = -0.5;
+
+// 手枪滑套后坐动画
+if (currentWeapon === 0) {
+    const slide = currentWeaponModel.getObjectByName('slide');
+    if (slide) {
+        slide.position.z += 0.08;
+        setTimeout(() => { slide.position.z -= 0.08; }, 80);
+    }
+}
+// 步枪弹匣晃动
+if (currentWeapon === 1) {
+    const mag = currentWeaponModel.getObjectByName('mag');
+    if (mag) {
+        mag.rotation.z = 0.03;
+        setTimeout(() => { mag.rotation.z = 0; }, 100);
+    }
+}
 
 const pellets = currentWeapon===2?5:1;
 
@@ -4032,7 +4274,7 @@ if(moving && !player.sliding && player.slideStunTimer <= 0){
 
     move.normalize();
 
-    crosshairScale = Math.max(crosshairScale,1.3);
+    crosshairTarget = Math.max(crosshairTarget, weapons[currentWeapon].chBase + (player.sprinting?12:6));
 
     const next = tempNext;
 
@@ -4049,7 +4291,7 @@ if(moving && !player.sliding && player.slideStunTimer <= 0){
 
 }else{
 
-    crosshairScale = Math.max(crosshairScale,1);
+    crosshairTarget = Math.max(crosshairTarget, weapons[currentWeapon].chBase);
 }
 
 if(player.sliding){
@@ -4083,10 +4325,7 @@ if(player.slideStunTimer > 0){
 
     player.slideStunTimer -= dt;
 
-    crosshairScale = Math.max(
-        crosshairScale,
-        1.8
-    );
+    crosshairTarget = Math.max(crosshairTarget, weapons[currentWeapon].chBase + 30);
 
     if(player.slideStunTimer < 0){
         player.slideStunTimer = 0;
@@ -4151,20 +4390,25 @@ function updateWeapon(dt){
 // 武器恢复
 ////////////////////////////////////////////////////////////
 
-const targetX = THREE.MathUtils.lerp(
-0.4,
-0,
-adsLerp
-);
+// 各武器ADS目标位置 (x, y, z)
+const adsTargets = [
+    { x: 0, y: -0.18, z: -0.50 }, // 手枪 举到眼前
+    { x: 0, y: -0.08, z: -0.42 }, // 步枪 贴腮
+    { x: 0, y: -0.12, z: -0.48 }, // 霰弹枪 腰际抬高
+    { x: 0, y: -0.35, z: -0.90 }  // 手雷 不变
+];
+const tgt = adsTargets[currentWeapon] || adsTargets[1];
 
-const targetZ = THREE.MathUtils.lerp(
--0.8,
--0.4,
-adsLerp
-);
+const targetX = THREE.MathUtils.lerp(0.45, tgt.x, adsLerp);
+const targetY = THREE.MathUtils.lerp(-0.35, tgt.y, adsLerp);
+const targetZ = THREE.MathUtils.lerp(-0.90, tgt.z, adsLerp);
 
 currentWeaponModel.position.x +=
 (targetX-currentWeaponModel.position.x)
+*12*dt;
+
+currentWeaponModel.position.y +=
+(targetY-currentWeaponModel.position.y)
 *12*dt;
 
 currentWeaponModel.position.z +=
@@ -4872,34 +5116,67 @@ function updateLowHpFeedback(dt){
 
 function updateUI(dt){
 
-let chargeShrink=1;
-if(currentWeapon===3 && grenadeState==='charging'){
-    const elapsed=(performance.now()-chargeStartTime)/1000;
-    chargeShrink=Math.max(0.3,1-elapsed/1.5*0.7);
-}
-crosshair.style.transform =
-`translate(-50%,-50%) scale(${crosshairScale*chargeShrink})`;
-
-if(player.ads){
-
-    if(currentWeapon!==2){
-
-        crosshair.style.opacity=0;
-
+// crosshair spread calculation
+const w=weapons[currentWeapon];
+// fire penalty decay
+if(firePenalty>0){
+    const elapsed=performance.now()-lastFireTime;
+    if(elapsed<300){
+        firePenalty=Math.max(0,firePenalty-(w.chRecoil*dt/0.3));
     }else{
-
-        crosshair.style.opacity=.4;
+        firePenalty=0;
     }
-
-    adsDot.style.opacity=1;
-
-}else{
-
-crosshair.style.opacity=1;
-adsDot.style.opacity=0;
 }
 
-crosshairScale += (1-crosshairScale)*0.15;
+// compute target spread
+let movePenaltyVal=0;
+if(player.sliding||!player.canJump){
+    movePenaltyVal=30;
+}else if(player.sprinting){
+    movePenaltyVal=12;
+}else if(Math.abs(player.vel.x)>0.1||Math.abs(player.vel.z)>0.1){
+    movePenaltyVal=6;
+}
+const adsMul=player.ads?0.25:1.0;
+const target=Math.min(w.chMax,(w.chBase+movePenaltyVal+firePenalty))*adsMul;
+
+// grenade charge shrink
+if(currentWeapon===3&&grenadeState==='charging'){
+    const elapsed=(performance.now()-chargeStartTime)/1000;
+    crosshairTarget=Math.max(1,target*(1-elapsed/1.5*0.7));
+}else{
+    crosshairTarget=target;
+}
+
+// lerp spread
+crosshairSpread+=(crosshairTarget-crosshairSpread)*dt*15;
+
+// apply crosshair line positions
+if(currentWeapon===2){
+    chTop.style.display='none';chBottom.style.display='none';
+    chLeft.style.display='none';chRight.style.display='none';
+    const s=crosshairSpread*2+4;
+    chCircle.style.width=s+'px';chCircle.style.height=s+'px';
+    chCircle.style.border='2px solid '+crosshairConfig.color;
+    chCircle.style.left=(-s/2)+'px';chCircle.style.top=(-s/2)+'px';
+    chCircle.style.display='block';
+    chCenter.style.opacity='0';
+}else{
+    chTop.style.display='block';chBottom.style.display='block';
+    chLeft.style.display='block';chRight.style.display='block';
+    chCircle.style.display='none';
+    const sp=crosshairSpread;
+    chTop.style.top=(-sp-6)+'px';chBottom.style.top=sp+'px';
+    chLeft.style.left=(-sp-6)+'px';chRight.style.left=sp+'px';
+    chCenter.style.opacity=(player.ads&&sp<5)?'1':'0';
+    chCenter.style.background=crosshairConfig.color;
+}
+chRoot.style.setProperty('--ch-color',crosshairConfig.color);
+chRoot.style.setProperty('--ch-outline',crosshairConfig.outlineColor);
+chRoot.style.opacity=crosshairConfig.opacity;
+
+// ads dot
+adsDot.style.opacity=player.ads?'1':'0';
 
 if(comboTimer>0){
 

@@ -1487,6 +1487,7 @@ function createPistol(){
     const frame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.45), matPolymer);
     frame.position.set(0, -0.05, 0.1);
     frame.castShadow = true;
+    frame.name = 'hide_in_ads';
     g.add(frame);
 
     // 握把（后倾15°）
@@ -1494,6 +1495,7 @@ function createPistol(){
     grip.position.set(0, -0.28, 0.15);
     grip.rotation.x = Math.PI * 0.083;
     grip.castShadow = true;
+    grip.name = 'hide_in_ads';
     g.add(grip);
 
     // 滑套
@@ -1501,38 +1503,45 @@ function createPistol(){
     slide.position.set(0, 0.02, -0.05);
     slide.castShadow = true;
     slide.name = 'slide';
+    slide.userData.adsRole = 'keep_in_ads';
     g.add(slide);
 
     // 枪管
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.4, 8), matMetal);
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(0, 0.02, -0.35);
+    barrel.name = 'keep_in_ads';
     g.add(barrel);
 
     // 扳机护圈（半环）
     const guard = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.015, 8, 16, Math.PI), matMetal);
     guard.position.set(0, -0.12, 0.22);
     guard.rotation.y = Math.PI / 2;
+    guard.name = 'hide_in_ads';
     g.add(guard);
 
     // 扳机
     const trigger = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.08, 0.03), matMetal);
     trigger.position.set(0, -0.12, 0.25);
+    trigger.name = 'hide_in_ads';
     g.add(trigger);
 
     // 弹匣底座
     const magBase = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.16), matMetal);
     magBase.position.set(0, -0.48, 0.15);
+    magBase.name = 'hide_in_ads';
     g.add(magBase);
 
     // 准星
     const frontSight = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.04, 0.02), matMetal);
     frontSight.position.set(0, 0.12, -0.32);
+    frontSight.name = 'keep_in_ads';
     g.add(frontSight);
 
     // 照门
     const rearSight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.03, 0.02), matMetal);
     rearSight.position.set(0, 0.12, 0.15);
+    rearSight.name = 'keep_in_ads';
     g.add(rearSight);
 
     return g;
@@ -1545,12 +1554,14 @@ function createRifle(){
     const upperReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.65), matMetal);
     upperReceiver.position.set(0, 0, 0.1);
     upperReceiver.castShadow = true;
+    upperReceiver.name = 'keep_in_ads';
     g.add(upperReceiver);
 
     // 下机匣/握把座
     const lowerReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.20, 0.40), matPolymer);
     lowerReceiver.position.set(0, -0.22, 0.15);
     lowerReceiver.castShadow = true;
+    lowerReceiver.name = 'hide_in_ads';
     g.add(lowerReceiver);
 
     // 握把（后倾10°）
@@ -1558,12 +1569,14 @@ function createRifle(){
     grip.position.set(0, -0.42, 0.22);
     grip.rotation.x = Math.PI * 0.055;
     grip.castShadow = true;
+    grip.name = 'hide_in_ads';
     g.add(grip);
 
     // 扳机护圈
     const guard = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 16, Math.PI), matMetal);
     guard.position.set(0, -0.22, 0.35);
     guard.rotation.y = Math.PI / 2;
+    guard.name = 'hide_in_ads';
     g.add(guard);
 
     // 弹匣
@@ -1571,30 +1584,35 @@ function createRifle(){
     mag.position.set(0, -0.55, 0.28);
     mag.castShadow = true;
     mag.name = 'mag';
+    mag.userData.adsRole = 'hide_in_ads';
     g.add(mag);
 
     // 弹匣底部圆头
     const magBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 8), matPolymer);
     magBottom.rotation.x = Math.PI / 2;
     magBottom.position.set(0, -0.78, 0.28);
+    magBottom.name = 'hide_in_ads';
     g.add(magBottom);
 
     // 枪管
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 8), matMetal);
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(0, 0.02, -0.55);
+    barrel.name = 'keep_in_ads';
     g.add(barrel);
 
     // 护木
     const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.55), matPolymer);
     handguard.position.set(0, -0.02, -0.35);
     handguard.castShadow = true;
+    handguard.name = 'hide_in_ads';
     g.add(handguard);
 
     // 枪口装置
     const muzzleDevice = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.08, 8), matMetal);
     muzzleDevice.rotation.x = Math.PI / 2;
     muzzleDevice.position.set(0, 0.02, -0.92);
+    muzzleDevice.name = 'keep_in_ads';
     g.add(muzzleDevice);
 
     // 枪托（后上倾20°）
@@ -1602,34 +1620,40 @@ function createRifle(){
     stock.position.set(0, -0.05, 0.55);
     stock.rotation.x = -Math.PI * 0.11;
     stock.castShadow = true;
+    stock.name = 'hide_in_ads';
     g.add(stock);
 
     // 枪托垫
     const stockPad = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.24, 0.06), matPolymer);
     stockPad.position.set(0, -0.02, 0.78);
+    stockPad.name = 'hide_in_ads';
     g.add(stockPad);
 
     // 瞄准镜底座
     const scopeBase = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.20), matMetal);
     scopeBase.position.set(0, 0.16, 0.05);
+    scopeBase.name = 'hide_in_ads';
     g.add(scopeBase);
 
     // 瞄准镜筒
     const scopeTube = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.25, 8), matMetal);
     scopeTube.rotation.x = Math.PI / 2;
     scopeTube.position.set(0, 0.22, 0.05);
+    scopeTube.name = 'keep_in_ads';
     g.add(scopeTube);
 
     // 瞄准镜目镜
     const scopeRear = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 8), matPolymer);
     scopeRear.rotation.x = Math.PI / 2;
     scopeRear.position.set(0, 0.22, 0.20);
+    scopeRear.name = 'keep_in_ads';
     g.add(scopeRear);
 
     // 瞄准镜物镜
     const scopeFront = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 8), matPolymer);
     scopeFront.rotation.x = Math.PI / 2;
     scopeFront.position.set(0, 0.22, -0.10);
+    scopeFront.name = 'keep_in_ads';
     g.add(scopeFront);
 
     return g;
@@ -1642,21 +1666,29 @@ function createShotgun(){
     const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.30, 0.40), matMetal);
     receiver.position.set(0, 0, 0);
     receiver.castShadow = true;
+    receiver.name = 'keep_in_ads';
     g.add(receiver);
 
-    // 双管
-    for (let s = -1; s <= 1; s += 2) {
-        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.85, 8), matMetal);
-        b.rotation.x = Math.PI / 2;
-        b.position.set(s * 0.05, 0.02, -0.55);
-        g.add(b);
-    }
+    // 双管（左）
+    const barrelL = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.85, 8), matMetal);
+    barrelL.rotation.x = Math.PI / 2;
+    barrelL.position.set(-0.05, 0.02, -0.55);
+    barrelL.name = 'keep_in_ads';
+    g.add(barrelL);
+
+    // 双管（右）
+    const barrelR = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.85, 8), matMetal);
+    barrelR.rotation.x = Math.PI / 2;
+    barrelR.position.set(0.05, 0.02, -0.55);
+    barrelR.name = 'keep_in_ads';
+    g.add(barrelR);
 
     // 泵动护木（木质）
     const pump = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.35), matWood);
     pump.position.set(0, -0.02, -0.40);
     pump.castShadow = true;
     pump.name = 'pump';
+    pump.userData.adsRole = 'hide_in_ads';
     g.add(pump);
 
     // 枪托（木质，后倾18°）
@@ -1664,22 +1696,26 @@ function createShotgun(){
     stock.position.set(0, -0.02, 0.50);
     stock.rotation.x = -Math.PI * 0.10;
     stock.castShadow = true;
+    stock.name = 'hide_in_ads';
     g.add(stock);
 
     // 枪托垫
     const stockPad = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.26, 0.06), matPolymer);
     stockPad.position.set(0, 0, 0.76);
+    stockPad.name = 'hide_in_ads';
     g.add(stockPad);
 
     // 扳机护圈
     const guard = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 8, 16, Math.PI), matMetal);
     guard.position.set(0, -0.15, 0.22);
     guard.rotation.y = Math.PI / 2;
+    guard.name = 'hide_in_ads';
     g.add(guard);
 
     // 照门
     const rearSight = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.02), matMetal);
     rearSight.position.set(0, 0.18, 0.15);
+    rearSight.name = 'keep_in_ads';
     g.add(rearSight);
 
     return g;
@@ -2692,7 +2728,7 @@ new THREE.BoxGeometry(
 
 type==='elite'?0.8:0.6,
 
-type==='elite'?0.5:0.4,
+type==='elite'?0.6:0.5,
 
 type==='elite'?0.8:0.6
 
@@ -2708,8 +2744,8 @@ color:hasHelmet
 
 head.position.y =
 type==='elite'
-?2.5
-:1.8;
+?1.6
+:1.3;
 
 head.name='head';
 
@@ -4380,45 +4416,60 @@ if(wasAirborne){
 
 }
 
-function updateWeapon(dt){
-
-// weapon model lerp
-// muzzle flash
-// recoil recover
-// crosshair
-////////////////////////////////////////////////////////////
-// 武器恢复
-////////////////////////////////////////////////////////////
-
-// 各武器ADS目标位置 (x, y, z)
-const adsTargets = [
-    { x: 0, y: -0.18, z: -0.50 }, // 手枪 举到眼前
-    { x: 0, y: -0.08, z: -0.42 }, // 步枪 贴腮
-    { x: 0, y: -0.12, z: -0.48 }, // 霰弹枪 腰际抬高
-    { x: 0, y: -0.35, z: -0.90 }  // 手雷 不变
-];
-const tgt = adsTargets[currentWeapon] || adsTargets[1];
-
-const targetX = THREE.MathUtils.lerp(0.45, tgt.x, adsLerp);
-const targetY = THREE.MathUtils.lerp(-0.35, tgt.y, adsLerp);
-const targetZ = THREE.MathUtils.lerp(-0.90, tgt.z, adsLerp);
-
-currentWeaponModel.position.x +=
-(targetX-currentWeaponModel.position.x)
-*12*dt;
-
-currentWeaponModel.position.y +=
-(targetY-currentWeaponModel.position.y)
-*12*dt;
-
-currentWeaponModel.position.z +=
-(targetZ-currentWeaponModel.position.z)
-*12*dt;
-
-muzzle.intensity+=(-muzzle.intensity)*18*dt;
-
+function updateWeaponADSVisibility(){
+    // ADS时隐藏非必要部件，只保留瞄准相关的顶部轮廓
+    const isADS = adsLerp > 0.5;
+    currentWeaponModel.traverse(child => {
+        if (!child.isMesh) return;
+        // 滑套/弹匣/泵动护木等有专属name，通过userData.adsRole标记ADS角色
+        const role = (child.name === 'slide' || child.name === 'mag' || child.name === 'pump')
+            ? child.userData.adsRole
+            : child.name;
+        if (role === 'hide_in_ads') {
+            child.visible = !isADS;
+        } else if (role === 'keep_in_ads') {
+            child.visible = true;
+        }
+    });
 }
 
+function updateWeapon(dt){
+
+    // weapon model lerp
+    // muzzle flash
+    // recoil recover
+    // crosshair
+    ////////////////////////////////////////////////////////////
+    // 武器恢复 + ADS视野优化
+    ////////////////////////////////////////////////////////////
+
+    // ADS位置上移+略偏右+缩小，释放准星下方视野
+    const targetX = THREE.MathUtils.lerp(0.45, 0.12, adsLerp);
+    const targetY = THREE.MathUtils.lerp(-0.35, -0.05, adsLerp);
+    const targetZ = THREE.MathUtils.lerp(-0.90, -0.35, adsLerp);
+    const targetScale = THREE.MathUtils.lerp(1.15, 0.55, adsLerp);
+
+    currentWeaponModel.position.x +=
+    (targetX-currentWeaponModel.position.x)
+    *12*dt;
+
+    currentWeaponModel.position.y +=
+    (targetY-currentWeaponModel.position.y)
+    *12*dt;
+
+    currentWeaponModel.position.z +=
+    (targetZ-currentWeaponModel.position.z)
+    *12*dt;
+
+    currentWeaponModel.scale.setScalar(
+        THREE.MathUtils.lerp(currentWeaponModel.scale.x, targetScale, 12 * dt)
+    );
+
+    updateWeaponADSVisibility();
+
+    muzzle.intensity+=(-muzzle.intensity)*18*dt;
+
+    }
 function updatePickups(dt){
 
 // 原 pickup 内容

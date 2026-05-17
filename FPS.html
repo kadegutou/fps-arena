@@ -83,6 +83,60 @@ border:2px solid var(--ch-color);
 box-shadow:0 0 0 1px var(--ch-outline),0 0 10px var(--ch-color);
 }
 
+/* 命中标记：准星变色 */
+.ch-line.hit-body {
+  background: #ff3333 !important;
+  box-shadow: 0 0 8px #ff3333 !important;
+}
+.ch-line.hit-head {
+  background: #ffcc00 !important;
+  box-shadow: 0 0 12px #ffcc00 !important;
+  transform: scale(1.3);
+}
+.ch-center.hit-body { background: #ff3333 !important; }
+.ch-center.hit-head { background: #ffcc00 !important; }
+
+/* 击杀 X 标记 */
+#killX {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 101;
+}
+#killX::before,
+#killX::after {
+  content: '';
+  position: absolute;
+  width: 24px;
+  height: 3px;
+  background: #ffcc00;
+  box-shadow: 0 0 10px #ffcc00;
+  left: 0;
+  top: 10px;
+}
+#killX::before { transform: rotate(45deg); }
+#killX::after  { transform: rotate(-45deg); }
+#killX.active {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  animation: killXPop 0.15s ease-out;
+}
+@keyframes killXPop {
+  0%   { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+  50%  { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.0); opacity: 1; }
+}
+@keyframes comboPop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.5); }
+  100% { transform: scale(1); }
+}
+
 #hud{
 position:absolute;
 left:20px;
@@ -320,6 +374,7 @@ height:100%;
 <div class="ch-line ch-right"></div>
 <div class="ch-center"></div>
 <div id="crosshairCircle"></div>
+<div id="killX"></div>
 </div>
 
 <div
@@ -353,6 +408,17 @@ z-index:20;
     <div id="staminaBar" style="width:100%;height:100%;background:#33ff77;"></div>
 </div>
 </div>
+
+<div id="killFeed" style="
+position:absolute;
+right:20px;
+top:80px;
+display:flex;
+flex-direction:column;
+gap:6px;
+pointer-events:none;
+z-index:50;
+"></div>
 
 <div id="score">
 
@@ -1440,6 +1506,131 @@ let fireCooldown=0;
 let recoilX = 0;
 let recoilY = 0;
 let adsLerp = 0;
+
+// ===== 命中/击杀反馈系统 =====
+let hitMarkerTimer = 0;
+let hitMarkerType = 'none';
+const killXEl = document.getElementById('killX');
+const killFeed = document.getElementById('killFeed');
+let killFeedItems = [];
+let lastKillTime = 0;
+let killCombo = 0;
+
+function triggerHitMarker(type) {
+  hitMarkerType = type;
+  hitMarkerTimer = type === 'body' ? 0.08 : type === 'head' ? 0.12 : 0.15;
+
+  if (type === 'body') {
+    [chTop, chBottom, chLeft, chRight].forEach(l => l.classList.add('hit-body'));
+    chCenter.classList.add('hit-body');
+  } else if (type === 'head') {
+    [chTop, chBottom, chLeft, chRight].forEach(l => l.classList.add('hit-head'));
+    chCenter.classList.add('hit-head');
+  } else if (type === 'kill') {
+    [chTop, chBottom, chLeft, chRight].forEach(l => l.style.opacity = '0');
+    chCenter.style.opacity = '0';
+    killXEl.classList.add('active');
+  }
+}
+
+function updateHitMarker(dt) {
+  if (hitMarkerTimer <= 0) return;
+  hitMarkerTimer -= dt;
+  if (hitMarkerTimer <= 0) {
+    [chTop, chBottom, chLeft, chRight].forEach(l => {
+      l.classList.remove('hit-body', 'hit-head');
+      l.style.opacity = '1';
+    });
+    chCenter.classList.remove('hit-body', 'hit-head');
+    chCenter.style.background = crosshairConfig.color;
+    chCenter.style.opacity = crosshairConfig.opacity;
+    killXEl.classList.remove('active');
+    hitMarkerType = 'none';
+  }
+}
+
+function showKillIcon(enemyType) {
+  const now = performance.now();
+  if (now - lastKillTime < 1000) {
+    killCombo++;
+    const lastItem = killFeedItems[killFeedItems.length - 1];
+    if (lastItem) {
+      lastItem.combo = killCombo;
+      lastItem.life = 1.5;
+      const comboEl = lastItem.el.querySelector('.kf-combo');
+      if (comboEl) {
+        comboEl.textContent = 'x' + killCombo;
+        comboEl.style.animation = 'none';
+        comboEl.offsetHeight;
+        comboEl.style.animation = 'comboPop 0.2s ease-out';
+      }
+      return;
+    }
+  } else {
+    killCombo = 1;
+  }
+  lastKillTime = now;
+
+  const el = document.createElement('div');
+  el.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 12px;background:rgba(0,0,0,0.6);border-left:3px solid #ffcc00;border-radius:0 4px 4px 0;font-size:14px;color:white;transform:translateX(100px);opacity:0;transition:all 0.2s ease-out;';
+
+  const typeLabel = enemyType === 'elite' ? 'ELITE' : enemyType === 'boss' ? 'BOSS' : 'KILL';
+  const typeColor = enemyType === 'elite' ? '#ffaa00' : enemyType === 'boss' ? '#aa00ff' : '#ffcc00';
+
+  el.innerHTML = '<span style="font-size:18px;">💀</span><span style="color:' + typeColor + ';font-weight:bold;">' + typeLabel + '</span><span class="kf-combo" style="color:#ffcc00;font-weight:bold;margin-left:4px;"></span>';
+
+  killFeed.appendChild(el);
+
+  requestAnimationFrame(function() {
+    el.style.transform = 'translateX(0)';
+    el.style.opacity = '1';
+  });
+
+  killFeedItems.push({ el: el, life: 1.5, combo: 1 });
+}
+
+function updateKillFeed(dt) {
+  for (var i = killFeedItems.length - 1; i >= 0; i--) {
+    var item = killFeedItems[i];
+    item.life -= dt;
+    if (item.life <= 0) {
+      item.el.style.transform = 'translateY(-20px)';
+      item.el.style.opacity = '0';
+      setTimeout(function(el) {
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      }, 300, item.el);
+      killFeedItems.splice(i, 1);
+    }
+  }
+}
+
+function playKillConfirmSound(enemyType) {
+  var ctx = getAudio();
+  var osc = ctx.createOscillator();
+  var gain = ctx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(440, ctx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
+  gain.gain.setValueAtTime(0.15, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime + 0.15);
+
+  if (enemyType === 'elite' || enemyType === 'boss') {
+    var osc2 = ctx.createOscillator();
+    var gain2 = ctx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.value = 220;
+    gain2.gain.setValueAtTime(0.2, ctx.currentTime);
+    gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+    osc2.start();
+    osc2.stop(ctx.currentTime + 0.3);
+  }
+}
 
 function updateHUD(){
 
@@ -2722,15 +2913,15 @@ const hasHelmet =
 type==='elite'
 &&Math.random()<0.3;
 
-const head = new THREE.Mesh(
+const headVisual = new THREE.Mesh(
 
 new THREE.BoxGeometry(
 
-type==='elite'?0.8:0.6,
+type==='elite'?1.4:1.0,
 
-type==='elite'?0.6:0.5,
+type==='elite'?0.9:0.7,
 
-type==='elite'?0.8:0.6
+type==='elite'?1.4:1.0
 
 ),
 
@@ -2742,15 +2933,25 @@ color:hasHelmet
 
 );
 
-head.position.y =
+headVisual.position.y =
 type==='elite'
-?1.6
-:1.3;
+?1.95
+:1.6;
 
-head.name='head';
+headVisual.castShadow=true;
+group.add(headVisual);
 
-head.castShadow=true;
-group.add(head);
+const headCollision = new THREE.Mesh(
+new THREE.BoxGeometry(
+type==='elite'?2.2:1.6,
+type==='elite'?1.2:0.95,
+type==='elite'?2.2:1.6
+),
+new THREE.MeshStandardMaterial({visible:false})
+);
+headCollision.position.y = headVisual.position.y - 0.05;
+headCollision.name='head';
+group.add(headCollision);
 
 const glow = new THREE.PointLight(0xff0000,2,6);
 glow.position.y=1;
@@ -2776,7 +2977,8 @@ scene.add(group);
 enemies.push({
 mesh:group,
 body,
-head,
+headVisual,
+headCollision,
 type,
 damage:type==='elite'?10:5,
 shootCD:type==='elite'?0.9:1.5,
@@ -3258,6 +3460,12 @@ wallHits[0].distance
 
         boss.dead=true;
 
+        recoilX += 0.08;
+        recoilY += (Math.random() - 0.5) * 0.05;
+        triggerHitMarker('kill');
+        showKillIcon('boss');
+        playKillConfirmSound('boss');
+
         score += 1000;
 
         scoreEl.textContent=score;
@@ -3330,7 +3538,7 @@ if(isHeadshot){
 
         enemy.helmet = false;
 
-        hit.object.material.color.set('#ffcccc');
+        enemy.headVisual.material.color.set('#ffcccc');
 
         damage *= 1.2;
 
@@ -3343,7 +3551,13 @@ if(isHeadshot){
         damageNumberType = 'headshot';
 
         headshotEffect();
+        recoilX += 0.04;
+        recoilY += (Math.random() - 0.5) * 0.02;
+        triggerHitMarker('head');
     }
+} else {
+    recoilX += 0.015;
+    triggerHitMarker('body');
 }
 
 enemy.hp -= damage;
@@ -3397,6 +3611,13 @@ if(isHeadshot){
 
 enemy.alive=false;
 enemy.deadTimer=1;
+
+// 击杀反馈
+recoilX += enemy.type==='elite'?0.06:(enemy.type==='boss'?0.08:0.05);
+recoilY += (Math.random()-0.5)*(enemy.type==='elite'?0.04:(enemy.type==='boss'?0.05:0.03));
+triggerHitMarker('kill');
+showKillIcon(enemy.type);
+playKillConfirmSound(enemy.type);
 
 kills++;
 
@@ -4828,6 +5049,11 @@ function explodeGrenade(g){
             spawnDamageNumber(pos,bdmg,'headshot');
             if(boss.hp<=0){
                 boss.dead=true;
+                recoilX += 0.08;
+                recoilY += (Math.random() - 0.5) * 0.05;
+                triggerHitMarker('kill');
+                showKillIcon('boss');
+                playKillConfirmSound('boss');
                 score+=1000;
                 scoreEl.textContent=score;
             }
@@ -5459,6 +5685,8 @@ updateBulletMarks(gameDt);
 updateDamageNumbers(gameDt);
 updateLowHpFeedback(gameDt);
 updateUI(gameDt);
+updateHitMarker(gameDt);
+updateKillFeed(gameDt);
 updateEnemies(gameDt);
 updateBoss(gameDt);
 updateGrenades(gameDt);

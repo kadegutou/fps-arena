@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Advanced FPS Arena</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="ui">
+<div id="crosshair">
+<div class="ch-line ch-top"></div>
+<div class="ch-line ch-bottom"></div>
+<div class="ch-line ch-left"></div>
+<div class="ch-line ch-right"></div>
+<div class="ch-center"></div>
+<div id="crosshairCircle"></div>
+<div id="killX"></div>
+</div>
+
+<div
+id="adsDot"
+
+style="
+position:absolute;
+left:50%;
+top:50%;
+width:2px;
+height:2px;
+background:red;
+transform:translate(-50%,-50%);
+opacity:0;
+pointer-events:none;
+z-index:20;
+"
+></div>
+
+<div id="hud">
+<div>HP: <span id="hp">100</span></div>
+<div>Weapon: <span id="weapon">Rifle</span></div>
+<div>Ammo: <span id="ammo">30</span></div>
+<div>Reserve: <span id="reserve">120</span></div>
+<div id="grenadeChargeWrap" style="margin-top:4px;width:120px;height:6px;background:#1a331a;border:1px solid #33ff33;opacity:0;">
+  <div id="grenadeChargeBar" style="width:0%;height:100%;background:#33ff77;"></div>
+</div>
+<div>Wave: <span id="wave">1</span></div>
+<div>TIME: <span id="timeText">00:00</span></div>
+<div style="margin-top:6px;width:200px;height:8px;background:#173322;border:1px solid #44aa66;">
+    <div id="staminaBar" style="width:100%;height:100%;background:#33ff77;"></div>
+</div>
+</div>
+
+<div id="killFeed" style="
+position:absolute;
+right:20px;
+top:80px;
+display:flex;
+flex-direction:column;
+gap:6px;
+pointer-events:none;
+z-index:50;
+"></div>
+
+<div id="score">
+
+<div
+id="comboText"
+
+style="
+position:absolute;
+right:20px;
+top:70px;
+font-size:32px;
+font-weight:bold;
+color:red;
+opacity:0;
+transition:.3s;
+"
+>
+COMBO x1
+</div>
+Score: <span id="scoreText">0</span>
+</div>
+
+<div id="centerText"></div>
+<div
+id="bossBarWrap"
+style="
+position:absolute;
+top:20px;
+left:50%;
+transform:translateX(-50%);
+width:400px;
+height:16px;
+background:rgba(0,0,0,.7);
+border:2px solid #aa00ff;
+display:none;
+z-index:20;
+"
+>
+
+<div
+id="bossBar"
+style="
+width:100%;
+height:100%;
+background:#aa00ff;
+"
+></div>
+
+</div>
+<div id="pickupText"></div>
+<div id="damage"></div>
+<div id="lowHpTop" class="lowHpEdge lowHpTop"></div>
+<div id="lowHpBottom" class="lowHpEdge lowHpBottom"></div>
+<div id="lowHpLeft" class="lowHpEdge lowHpLeft"></div>
+<div id="lowHpRight" class="lowHpEdge lowHpRight"></div>
+<div
+id="damageNumberLayer"
+style="
+position:absolute;
+inset:0;
+pointer-events:none;
+overflow:hidden;
+"
+></div>
+
+<div id="minimap">
+<div id="minimapWalls"></div>
+<div id="minimapEnemies"></div>
+<div id="minimapPlayer"></div>
+</div>
+
+<div id="flashTop" class="flashEdge flashTop"></div>
+<div id="flashBottom" class="flashEdge flashBottom"></div>
+<div id="flashLeft" class="flashEdge flashLeft"></div>
+<div id="flashRight" class="flashEdge flashRight"></div>
+
+<div id="startMenu" class="menu">
+<h1>FPS ARENA</h1>
+<p>WASD 移动 / 鼠标视角</p>
+<p>1 2 3 切换武器</p>
+<p>R 换弹 / 空格跳跃</p>
+<button id="startBtn">Start</button>
+</div>
+
+<div id="pauseMenu" class="menu hidden">
+<h1>PAUSED</h1>
+<button id="resumeBtn">Resume</button>
+<button id="settingsBtn" style="margin-top:10px;">Settings</button>
+</div>
+
+<div id="crosshairSettings" class="menu hidden">
+<h2>CROSSHAIR</h2>
+<div id="chPresets" style="display:flex;gap:10px;margin:20px 0;flex-wrap:wrap;justify-content:center;max-width:400px;"></div>
+<div style="margin:15px 0;">
+<label>Custom: </label>
+<input type="color" id="chColorPicker" value="#ffffff">
+</div>
+<div style="margin:15px 0;">
+<label>Opacity: <span id="chOpacityVal">100%</span></label>
+<input type="range" id="chOpacitySlider" min="0.3" max="1" step="0.05" value="1">
+</div>
+<div style="margin:15px 0;">
+<label>
+<input type="checkbox" id="chOutlineCheck" checked> Black Outline
+</label>
+</div>
+<button id="chSaveBtn">Apply</button>
+<button id="chBackBtn">Back</button>
+</div>
+
+<div id="endMenu" class="menu hidden">
+<h1 id="endTitle">YOU WIN</h1>
+<div
+id="stats"
+
+style="
+margin-top:20px;
+font-size:24px;
+text-align:center;
+line-height:1.8;
+"
+></div>
+<button onclick="location.reload()">Restart</button>
+</div>
+
+<div id="shopMenu" class="menu hidden">
+<h1>UPGRADE SHOP</h1>
+<div id="shopScore" style="margin-bottom:20px;font-size:24px;">Score: 0</div>
+<div id="shopButtons" style="display:flex;flex-direction:column;align-items:center;"></div>
+<button id="closeShopBtn" style="margin-top:20px;">CLOSE</button>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="core.js"></script>
+<script src="weapons.js"></script>
+<script src="enemies.js"></script>
+<script src="player.js"></script>
+<script src="ui.js"></script>
+<script src="main.js"></script>
+
+</body>
+</html>

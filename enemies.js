@@ -520,8 +520,8 @@ while(tries < 50){
 
 tries++;
 
-x=(Math.random()*100)-50;
-z=(Math.random()*100)-50;
+x=(Math.random()*360)-180;
+z=(Math.random()*360)-180;
 
 tempNext.set(x,0,z);
 
@@ -558,6 +558,20 @@ type==='elite'
 
 type
 );
+
+// multi-layer spawning: randomly place on platforms/rooftops
+const layerRoll=Math.random();
+if(layerRoll<0.2&&rooms.length>0){
+const rb=rooms[Math.floor(Math.random()*rooms.length)];
+const e=enemies[enemies.length-1];
+if(layerRoll<0.08&&rb.rooftopY){
+e.mesh.position.y=rb.rooftopY-2; // rooftop spawn
+e.platformY=rb.rooftopY;
+}else if(layerRoll<0.2&&(rb._type==='factory'||rb._type==='office')){
+e.mesh.position.y=2; // platform level
+e.platformY=4;
+}
+}
 }
 }
 //////////////////////////////////////////////////////////////
@@ -575,6 +589,10 @@ enemy.mesh.position
 
 const dist = dir.length();
 dir.normalize();
+
+// height-aware: if height diff > 8m, can't see (different floors)
+const heightDiff = Math.abs(camera.position.y - enemy.mesh.position.y);
+if(heightDiff > 8) return false;
 
 raycaster.set(enemy.mesh.position,dir);
 
@@ -654,8 +672,6 @@ pickupText.style.transform='translateX(-50%) translateY(-30px)';
 //////////////////////////////////////////////////////////////
 // ===== 弹痕系统 =====
 //////////////////////////////////////////////////////////////
-
-const bulletMarks=[];
 
 const markCanvas=document.createElement('canvas');
 markCanvas.width=64;
@@ -1144,6 +1160,10 @@ if(!waitingWave && aliveCount===0){
 
         win();
 
+        return;
+    }
+
+    if(wave===5 && bossSpawned && boss && !boss.dead){
         return;
     }
 

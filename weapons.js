@@ -1193,7 +1193,7 @@ const enemy = enemies.find(
     e=>e.mesh===hitRoot
 );
 
-if(!enemy)return;
+if(!enemy)continue;
 
 if(enemy){
 
@@ -2030,7 +2030,7 @@ function updateMinimapGrenades(){
             (g.mesh.position.x-camera.position.x)**2+
             (g.mesh.position.z-camera.position.z)**2
         );
-        if(dist>80)continue;
+        if(dist>200)continue;
         const pos=worldToMinimap(g.mesh.position.x,g.mesh.position.z);
         const dot=document.createElement('div');
         dot.className='minimapGrenadeDot';

@@ -24,9 +24,16 @@ maxStamina:3,
 invincible:false,
 vel:new THREE.Vector3(),
 canJump:true,
+vaulting:false,
+vaultTimer:0,
+vaultDuration:0.4,
+vaultStart:new THREE.Vector3(),
+vaultTarget:new THREE.Vector3(),
+vaultHeight:0,
 upgrades:{damage:0,mag:0,speed:0,reload:0}
 };
 
+// spawn at map center
 camera.position.set(0,player.height,0);
 //////////////////////////////////////////////////////////////
 // ===== 升级系统 =====
@@ -143,8 +150,15 @@ document.addEventListener('keydown',e=>{
 
 keys[e.code]=true;
 
-if(e.code==='Space'&&player.canJump){
-player.vel.y=10;
+if(e.code==='Space'&&player.canJump&&!player.vaulting){
+if(!player.sliding&&!player.sprinting){
+const obs=canVault();
+if(obs){
+startVault(obs);
+return;
+}
+}
+player.vel.y=13;
 player.canJump=false;
 }
 
@@ -211,33 +225,89 @@ player.pitch=Math.max(-Math.PI/2,
 Math.min(Math.PI/2,player.pitch));
 });
 //////////////////////////////////////////////////////////////
+// ===== 翻越 =====
+//////////////////////////////////////////////////////////////
+
+function canVault(){
+if(!player.canJump||player.sliding||player.sprinting||player.vaulting) return null;
+// only vault from ground level, not from platforms
+if(camera.position.y > player.height + 0.1) return null;
+const forward = tempForward;
+camera.getWorldDirection(forward);
+forward.y = 0;
+forward.normalize();
+const checkPos = tempV;
+checkPos.copy(camera.position);
+checkPos.addScaledVector(forward, 1.2);
+for(const c of colliders){
+if(!c.vaultable) continue;
+if(checkPos.x < c.minX || checkPos.x > c.maxX) continue;
+if(checkPos.z < c.minZ || checkPos.z > c.maxZ) continue;
+const h = c.vaultHeight - c.minY;
+if(h >= 0.7 && h <= 1.5) return c;
+}
+return null;
+}
+
+function startVault(obstacle){
+player.vaulting = true;
+player.vaultTimer = 0;
+player.vaultDuration = 0.4;
+player.vaultStart.copy(camera.position);
+const forward = tempForward;
+camera.getWorldDirection(forward);
+forward.y = 0;
+forward.normalize();
+player.vaultTarget.copy(camera.position);
+player.vaultTarget.addScaledVector(forward, 2.0);
+player.vaultTarget.y = obstacle.vaultHeight + player.height;
+player.vaultHeight = obstacle.vaultHeight + 0.6;
+player.ads = false;
+}
+
+function updateVault(dt){
+if(!player.vaulting) return;
+player.vaultTimer += dt;
+const t = Math.min(1, player.vaultTimer / player.vaultDuration);
+const heightT = Math.sin(t * Math.PI);
+camera.position.lerpVectors(player.vaultStart, player.vaultTarget, t);
+camera.position.y += heightT * player.vaultHeight;
+crosshairTarget += 15;
+if(t >= 1){
+player.vaulting = false;
+player.canJump = true;
+camera.position.copy(player.vaultTarget);
+}
+}
+
+//////////////////////////////////////////////////////////////
 // ===== 碰撞 =====
 //////////////////////////////////////////////////////////////
 
-function collide(pos){
+function collide(pos, height, radius){
+
+height = height || player.height;
+radius = radius || 0.5;
 
 if(boss){
-
-    const d =
-    boss.mesh.position.distanceTo(pos);
-
+    const d = boss.mesh.position.distanceTo(pos);
     if(d<3.5){
-
         return true;
     }
 }
 
-for(const w of walls){
+const pMinY = pos.y - height;
+const pMaxY = pos.y;
+const pMinX = pos.x - radius;
+const pMaxX = pos.x + radius;
+const pMinZ = pos.z - radius;
+const pMaxZ = pos.z + radius;
 
-const dx=Math.abs(pos.x-w.position.x);
-const dz=Math.abs(pos.z-w.position.z);
-
-if(
-dx<(w.geometry.parameters.width/2)+0.5 &&
-dz<(w.geometry.parameters.depth/2)+0.5
-){
+for(const c of colliders){
+if(pMaxX < c.minX || pMinX > c.maxX) continue;
+if(pMaxZ < c.minZ || pMinZ > c.maxZ) continue;
+if(pMaxY < c.minY || pMinY >= c.maxY) continue;
 return true;
-}
 }
 
 return false;
@@ -295,6 +365,9 @@ function startSlide(){
     recoilX += 0.05;
 }
 function updatePlayer(dt){
+
+updateVault(dt);
+if(player.vaulting) return;
 
 // 原来的：
 //FPS移动
@@ -424,6 +497,30 @@ if(moving && !player.sliding && player.slideStunTimer <= 0){
 
         camera.position.x = next.x;
         camera.position.z = next.z;
+    } else {
+        // wall slide: try each axis independently
+        tempV.set(next.x, camera.position.y, camera.position.z);
+        const canMoveX = !collide(tempV);
+        if(canMoveX){
+            camera.position.x = next.x;
+        }
+        tempV.set(camera.position.x, camera.position.y, next.z);
+        const canMoveZ = !collide(tempV);
+        if(canMoveZ){
+            camera.position.z = next.z;
+        }
+        // corner anti-stuck nudge
+        if(!canMoveX && !canMoveZ){
+            const nudges = [[0.03,0],[-0.03,0],[0,0.03],[0,-0.03]];
+            for(const [nx,nz] of nudges){
+                tempV.set(camera.position.x + nx, camera.position.y, camera.position.z + nz);
+                if(!collide(tempV)){
+                    camera.position.x = tempV.x;
+                    camera.position.z = tempV.z;
+                    break;
+                }
+            }
+        }
     }
 
 }else{
@@ -445,6 +542,17 @@ if(player.sliding){
     if(!collide(slideNext)){
         camera.position.x = slideNext.x;
         camera.position.z = slideNext.z;
+    } else {
+        const sX = tempV;
+        sX.set(slideNext.x, camera.position.y, camera.position.z);
+        if(!collide(sX)){
+            camera.position.x = slideNext.x;
+        }
+        const sZ = tempV;
+        sZ.set(camera.position.x, camera.position.y, slideNext.z);
+        if(!collide(sZ)){
+            camera.position.z = slideNext.z;
+        }
     }
 
     player.pitch += Math.sin(performance.now()*0.04)*0.002;
@@ -476,13 +584,60 @@ player.height +=
 // 重力
 ////////////////////////////////////////////////////////////
 
+// check if standing on a collider surface BEFORE gravity
+const footY = camera.position.y - player.height;
+let onColliderSurface = false;
+for(const c of colliders){
+if(camera.position.x < c.minX-0.5 || camera.position.x > c.maxX+0.5) continue;
+if(camera.position.z < c.minZ-0.5 || camera.position.z > c.maxZ+0.5) continue;
+if(Math.abs(footY - c.maxY) < 0.05){
+onColliderSurface = true;
+break;
+}
+}
+
+if(onColliderSurface && player.vel.y <= 0.01){
+// standing on collider — no gravity (only if not jumping up)
+player.vel.y = 0;
+player.canJump = true;
+}else{
+// airborne or on ground — apply gravity
+const prevFootY = footY;
 player.vel.y-=22*dt;
 if(camera.position.y>player.height+0.05){
     wasAirborne=true;
 }
 camera.position.y+=player.vel.y*dt;
 
-if(camera.position.y<=player.height){
+const newFootY = camera.position.y - player.height;
+let landedY = null;
+for(const c of colliders){
+if(camera.position.x < c.minX-0.5 || camera.position.x > c.maxX+0.5) continue;
+if(camera.position.z < c.minZ-0.5 || camera.position.z > c.maxZ+0.5) continue;
+if(newFootY <= c.maxY && prevFootY >= c.maxY && player.vel.y <= 0){
+landedY = c.maxY;
+break;
+}
+}
+
+if(landedY !== null){
+
+camera.position.y = landedY + player.height;
+player.vel.y = 0;
+player.canJump = true;
+
+if(wasAirborne){
+    wasAirborne = false;
+    const oscL = audioCtx.createOscillator();
+    const gainL = audioCtx.createGain();
+    oscL.type = 'sine'; oscL.frequency.value = 80;
+    gainL.gain.value = 0.1;
+    gainL.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+0.08);
+    oscL.connect(gainL); gainL.connect(audioCtx.destination);
+    oscL.start(); oscL.stop(audioCtx.currentTime+0.08);
+}
+
+}else if(camera.position.y<=player.height){
 
 camera.position.y=player.height;
 player.vel.y=0;
@@ -513,6 +668,8 @@ if(wasAirborne){
 
     recoilX += 0.02;
 }
+}
+
 }
 
 }

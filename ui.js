@@ -22,8 +22,8 @@ for(let i=0;i<30;i++){
 
 function worldToMinimap(x,z){
 
-    const mapX=100+x*(100/80);
-    const mapY=100-z*(100/80);
+    const mapX=100+x*(100/200);
+    const mapY=100-z*(100/200);
 
     return {x:mapX,y:mapY};
 }
@@ -245,6 +245,8 @@ for(let i=bulletMarks.length-1;i>=0;i--){
 
 const b=bulletMarks[i];
 
+if(!isFinite(b.life)) continue;
+
 b.life-=dt;
 
 b.mesh.material.opacity=b.life/5;
@@ -256,6 +258,61 @@ bulletMarks.splice(i,1);
 }
 
 }
+
+function updateDust(dt, time) {
+if (!dustSystems || !dustSystems.length) return;
+for (const ds of dustSystems) {
+const positions = ds.system.geometry.attributes.position.array;
+
+for (let i = 0; i < ds.count; i++) {
+const v = ds.velocities[i];
+
+positions[i*3]   += v.x * dt + Math.sin(time + v.phase) * 0.002;
+positions[i*3+1] += v.y * dt + Math.cos(time * 0.7 + v.phase) * 0.001;
+positions[i*3+2] += v.z * dt;
+
+if (Math.abs(positions[i*3]) > ds.halfW) positions[i*3] *= -0.9;
+if (positions[i*3+1] > 5 || positions[i*3+1] < 0.5) v.y *= -1;
+if (Math.abs(positions[i*3+2]) > ds.halfD) positions[i*3+2] *= -0.9;
+}
+
+ds.system.geometry.attributes.position.needsUpdate = true;
+}
+}
+
+function updateSteam(dt) {
+if (!steamSystems || !steamSystems.length) return;
+for (const ss of steamSystems) {
+ss.timer -= dt;
+
+if (ss.timer <= 0) {
+if (!ss.emitting) { ss.emitting = true; ss.timer = 999; }
+}
+
+const positions = ss.system.geometry.attributes.position.array;
+
+for (let i = 0; i < ss.count; i++) {
+if (ss.life[i] > 0) {
+positions[i*3+1] += dt * 0.8;
+positions[i*3]   += Math.sin(ss.life[i] * 3) * dt * 0.2;
+positions[i*3+2] += Math.cos(ss.life[i] * 2) * dt * 0.15;
+ss.life[i] -= dt;
+
+if (ss.life[i] <= 0) {
+positions[i*3] = 0; positions[i*3+1] = 0; positions[i*3+2] = 0;
+}
+} else if (ss.emitting && Math.random() < 0.05) {
+positions[i*3]   = (Math.random()-0.5) * 0.3;
+positions[i*3+1] = 0;
+positions[i*3+2] = (Math.random()-0.5) * 0.3;
+ss.life[i] = 2.0 + Math.random();
+}
+}
+
+ss.system.geometry.attributes.position.needsUpdate = true;
+}
+}
+
 function updateDamageNumbers(dt){
 
     for(const item of damageNumberPool){
@@ -453,7 +510,7 @@ for(const e of enemies){
         (e.mesh.position.z - camera.position.z)**2
     );
 
-    if(dist > 80) continue;
+    if(dist > 200) continue;
 
     const pos = worldToMinimap(e.mesh.position.x, e.mesh.position.z);
     const dot = minimapEnemyDots[dotIdx];
@@ -485,7 +542,7 @@ if(boss && boss.alive && !boss.dead && dotIdx < 30){
         (boss.mesh.position.z - camera.position.z)**2
     );
 
-    if(dist <= 80){
+    if(dist <= 200){
         const pos = worldToMinimap(boss.mesh.position.x, boss.mesh.position.z);
         const dot = minimapEnemyDots[dotIdx];
 

@@ -89,6 +89,8 @@ updateEnemies(gameDt);
 updateBoss(gameDt);
 updateGrenades(gameDt);
 updateBreathingLights(globalTime);
+updateDust(gameDt, globalTime);
+updateSteam(gameDt);
 }
 
 try{

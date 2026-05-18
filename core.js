@@ -150,6 +150,7 @@ scene.add(floor);
 
 const walls=[];
 const colliders=[];
+const stairs=[];
 const rooms=[];
 const barrels = [];
 const explosionFragments = [];
@@ -164,7 +165,7 @@ const matStripe=new THREE.MeshStandardMaterial({color:'#ccbbaa',roughness:0.9,me
 const matHalfWall=new THREE.MeshStandardMaterial({color:'#7f8c8d',roughness:0.9,metalness:0.0});
 const matDesk=new THREE.MeshStandardMaterial({color:'#554433',roughness:0.85,metalness:0.0});
 const matPlatform=new THREE.MeshStandardMaterial({color:'#4a5568',roughness:0.9,metalness:0.0});
-const matCeiling=new THREE.MeshStandardMaterial({color:'#505560',roughness:1.0,metalness:0.0});
+const matCeiling=new THREE.MeshStandardMaterial({color:'#505560',roughness:1.0,metalness:0.0,side:THREE.DoubleSide});
 const matPillar=new THREE.MeshStandardMaterial({color:'#555a60',roughness:0.9,metalness:0.0});
 const matCurb=new THREE.MeshStandardMaterial({color:'#555a60',roughness:0.9,metalness:0.0});
 
@@ -554,10 +555,13 @@ function createStaircase(x,z,width,totalH,depth,startY){
         step.castShadow=true; step.receiveShadow=true;
         scene.add(step);
     }
-    // slope collider (simplified, not per-step)
-    const slopeMesh=new THREE.Mesh(new THREE.BoxGeometry(width,totalH,depth),new THREE.MeshBasicMaterial({visible:false}));
-    slopeMesh.position.set(x,startY+totalH/2,z-depth/2);
-    scene.add(slopeMesh); walls.push(slopeMesh); addCollider(slopeMesh,'wall');
+    // store stair slope data for player movement
+    stairs.push({
+        minX:x-width/2, maxX:x+width/2,
+        minZ:z-depth, maxZ:z,
+        startY:startY, totalH:totalH,
+        startZ:z, depth:depth
+    });
 }
 
 // steel platform inside factories

@@ -158,7 +158,7 @@ startVault(obs);
 return;
 }
 }
-player.vel.y=13;
+player.vel.y=10;
 player.canJump=false;
 }
 
@@ -579,6 +579,23 @@ if(player.slideStunTimer > 0){
 
 player.height +=
 (player.targetHeight-player.height)*12*dt;
+
+////////////////////////////////////////////////////////////
+// 楼梯斜坡
+////////////////////////////////////////////////////////////
+
+if(typeof stairs!=='undefined'){
+    for(const s of stairs){
+        if(camera.position.x < s.minX || camera.position.x > s.maxX) continue;
+        if(camera.position.z < s.minZ || camera.position.z > s.maxZ) continue;
+        const t = (camera.position.z - s.minZ) / s.depth;
+        const groundY = s.startY + t * s.totalH;
+        camera.position.y = groundY + player.height;
+        player.vel.y = 0;
+        player.canJump = true;
+        break;
+    }
+}
 
 ////////////////////////////////////////////////////////////
 // 重力

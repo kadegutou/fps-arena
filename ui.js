@@ -75,55 +75,100 @@ function closeShop(){
     }
 }
 
+const shopWeaponsEl=document.getElementById('shopWeapons');
+const shopBuffsEl=document.getElementById('shopBuffs');
+
 function renderShop(){
-    shopScore.textContent=`Score: ${score}`;
-    shopButtons.innerHTML='';
-    
+    shopScore.querySelector('b').textContent=score;
+    shopWeaponsEl.innerHTML='';
+    shopBuffsEl.innerHTML='';
+
+    // weapon purchase - primary weapons
+    for(let pi=0;pi<primaryMap.length;pi++){
+        const wi=primaryMap[pi];
+        const w=weapons[wi];
+        const owned=playerWeapons.ownedPrimaries[pi];
+        const equipped=playerWeapons.primarySlots[0]===wi||playerWeapons.primarySlots[1]===wi;
+        const btn=document.createElement('button');
+        btn.className='shopButton';
+        const canAfford=score>=w.price;
+        let label=owned?(equipped?'已装备':'装备'):(w.price+' pts');
+        if(owned&&equipped)btn.classList.add('disabled');
+        btn.innerHTML=`<span>${w.name} ${owned?'(已拥有)':''}<br><small>伤害:${w.baseDamage} 射速:${(1/w.baseFireRate).toFixed(1)}/s 弹匣:${w.baseMag}</small></span><span>${label}</span>`;
+        btn.onclick=()=>{
+            if(owned){
+                if(!equipped){
+                    // equip to slot
+                    const slot=playerWeapons.primarySlots[0]<0?0:(playerWeapons.primarySlots[1]<0?1:playerWeapons.currentPrimary);
+                    playerWeapons.primarySlots[slot]=wi;
+                    renderShop();
+                }
+            }else if(canAfford){
+                score-=w.price;
+                scoreEl.textContent=score;
+                playerWeapons.ownedPrimaries[pi]=true;
+                // auto-equip to first empty slot
+                if(playerWeapons.primarySlots[0]<0)playerWeapons.primarySlots[0]=wi;
+                else if(playerWeapons.primarySlots[1]<0)playerWeapons.primarySlots[1]=wi;
+                else playerWeapons.primarySlots[playerWeapons.currentPrimary]=wi;
+                w.ammo=w.mag;
+                w.reserve=w.mag*3;
+                renderShop();
+            }
+        };
+        if(!owned&&!canAfford)btn.classList.add('disabled');
+        shopWeaponsEl.appendChild(btn);
+    }
+
+    // ammo refill, HP, armor
+    const items=[
+        {name:'补满弹药',cost:100,action:()=>{
+            for(const w of weapons){
+                if(isPrimary(weapons.indexOf(w))&&!playerWeapons.ownedPrimaries[primaryMap.indexOf(weapons.indexOf(w))])continue;
+                if(w.name==='手雷')w.reserve=Math.max(w.reserve,3);
+                else{w.ammo=w.mag;w.reserve=w.mag*3;}
+            }
+            updateHUD();
+        }},
+        {name:'+50 HP',cost:80,action:()=>{player.hp=Math.min(100,player.hp+50);hpEl.textContent=player.hp;}},
+        {name:'+50 护甲',cost:120,action:()=>{player.armor=Math.min(100,player.armor+50);document.getElementById('armorVal').textContent=player.armor;}}
+    ];
+    for(const item of items){
+        const btn=document.createElement('button');
+        btn.className='shopButton';
+        const canAfford=score>=item.cost;
+        btn.innerHTML=`<span>${item.name}</span><span>${item.cost} pts</span>`;
+        if(!canAfford)btn.classList.add('disabled');
+        btn.onclick=()=>{if(canAfford){score-=item.cost;scoreEl.textContent=score;item.action();renderShop();}};
+        shopWeaponsEl.appendChild(btn);
+    }
+
+    // buffs
     for(const def of upgradeDefs){
         const btn=document.createElement('button');
         btn.className='shopButton';
-        
-        const current=player.upgrades[def.key];
+        const current=player.upgrades[def.key]||0;
         const isMax=current>=def.max;
         const canAfford=score>=def.cost;
-        
-        btn.innerHTML=`
-            <span>${def.name} Lv.${current}/${def.max}<br><small style="opacity:0.7">${def.desc}</small></span>
-            <span>${isMax?'MAX':def.cost+' pts'}</span>
-        `;
-        
-        if(isMax || !canAfford){
-            btn.classList.add('disabled');
-        }
-        
-        btn.onclick=()=>{
-            if(!isMax && canAfford){
-                buyUpgrade(def.key);
-            }
-        };
-        
-        shopButtons.appendChild(btn);
+        btn.innerHTML=`<span>${def.name} Lv.${current}/${def.max}<br><small>${def.desc}</small></span><span>${isMax?'MAX':def.cost+' pts'}</span>`;
+        if(isMax||!canAfford)btn.classList.add('disabled');
+        btn.onclick=()=>{if(!isMax&&canAfford)buyUpgrade(def.key);};
+        shopBuffsEl.appendChild(btn);
     }
 }
 
 function buyUpgrade(key){
     const def=upgradeDefs.find(d=>d.key===key);
-    if(!def) return;
-    
-    if(player.upgrades[key]>=def.max) return;
-    if(score<def.cost) return;
-    
+    if(!def)return;
+    if(player.upgrades[key]>=def.max)return;
+    if(score<def.cost)return;
     score-=def.cost;
     scoreEl.textContent=score;
-    
+    if(!player.upgrades[key])player.upgrades[key]=0;
     player.upgrades[key]++;
-    
     if(key==='mag'){
-        for(const w of weapons){
-            w.ammo=w.mag;
-        }
+        for(const w of weapons){w.ammo=w.mag;}
     }
-    
     applyUpgrades();
     updateHUD();
     renderShop();
@@ -489,11 +534,24 @@ if(player.stamina <= 0.2){
     staminaBar.style.background = '#33ff77';
 }
 
+// 商店小地图标记
+if(typeof shopLocation!=='undefined'){
+    const sPos=worldToMinimap(shopLocation.x,shopLocation.z);
+    minimapWalls.querySelectorAll('.shopMarker').forEach(e=>e.remove());
+    const sm=document.createElement('div');
+    sm.className='shopMarker';
+    sm.style.cssText=`position:absolute;left:${sPos.x-6}px;top:${sPos.y-6}px;width:14px;height:14px;background:#ffcc00;border:2px solid #ff8800;border-radius:3px;z-index:5;`;
+    minimapWalls.appendChild(sm);
+}
+
 // 小地图更新
 const pPos = worldToMinimap(camera.position.x, camera.position.z);
-minimapPlayer.style.left = `${pPos.x - 5}px`;
-minimapPlayer.style.top = `${pPos.y - 5}px`;
+minimapPlayer.style.left = `${pPos.x - 7}px`;
+minimapPlayer.style.top = `${pPos.y - 7}px`;
 minimapPlayer.style.transform = `rotate(${-player.yaw}rad)`;
+minimapCone.style.left = `${pPos.x - 22}px`;
+minimapCone.style.top = `${pPos.y - 40}px`;
+minimapCone.style.transform = `rotate(${-player.yaw}rad)`;
 
 for(const dot of minimapEnemyDots){
     dot.active = false;

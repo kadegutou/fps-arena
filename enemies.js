@@ -327,7 +327,7 @@ function spawnBoss(){
 
         modeTimer:5,
 
-        speed:4,
+        speed:7,
 
         spawnTimer:1.5,
 
@@ -350,7 +350,7 @@ function spawnBoss(){
     bossBarWrap.style.display='block';
 
     showCenterText(
-        'BOSS APPROACHING',
+        'BOSS 来袭',
         '#aa00ff',
         2000
     );
@@ -460,14 +460,14 @@ body,
 headVisual,
 headCollision,
 type,
-damage:type==='elite'?10:5,
-shootCD:type==='elite'?0.9:1.5,
+damage:type==='elite'?6:3,
+shootCD:type==='elite'?0.5:0.8,
 hp:100*hpMul,
 alive:true,
 state:'patrol',
 dir:Math.random()*Math.PI*2,
 attack:0,
-speed:2.5*speedMul,
+speed:4.5*speedMul,
 spawn:0,
 spawnDone:false,
 spawnLight,
@@ -883,7 +883,7 @@ function updateBoss(dt){
             boss.attackTimer<=0
         ){
 
-            boss.attackTimer=1.4;
+            boss.attackTimer=0.8;
 
             for(let i=0;i<2;i++){
 
@@ -923,7 +923,7 @@ function updateBoss(dt){
                         return;
                     }
 
-                    damage(8);
+                    damage(5);
 
                 },i*300);
             }
@@ -957,7 +957,7 @@ function updateBoss(dt){
 
             boss.hitCooldown = 1;
 
-            damage(15);
+            damage(10);
 
             const pushPos = tempNext;
 
@@ -1224,7 +1224,7 @@ newRecord=true;
 }
 
 document.exitPointerLock();
-endTitle.innerHTML='YOU WIN';
+endTitle.innerHTML='任务完成';
 
 document.getElementById('stats')
 .innerHTML=
@@ -1264,7 +1264,7 @@ newRecord=true;
 }
 
 document.exitPointerLock();
-endTitle.innerHTML='YOU DIED';
+endTitle.innerHTML='阵亡';
 document.getElementById('stats')
 .innerHTML=
 `

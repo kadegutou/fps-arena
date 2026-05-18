@@ -4,39 +4,70 @@
 //////////////////////////////////////////////////////////////
 
 const weapons=[
-{
-name:'Pistol',
-mag:15,baseMag:15,ammo:15,reserve:60,
-damage:34,baseDamage:34,
-spread:0.003,recoil:0.03,
-wave:'square',fireRate:.35,auto:false,
-chBase:4,chRecoil:3,chMax:15
+{ // 0: Pistol
+name:'手枪',mag:15,baseMag:15,ammo:15,reserve:60,
+damage:28,baseDamage:28,
+spread:0.005,recoil:0.03,
+wave:'square',fireRate:.3,baseFireRate:.3,auto:false,
+chBase:4,chRecoil:3,chMax:15,
+speedMul:1.0,reloadTime:1.0,adsZoom:0,pellets:1,price:0
 },
-{
-name:'Rifle',
-mag:30,baseMag:30,ammo:30,reserve:120,
-damage:24,baseDamage:24,
-spread:0.008,recoil:0.06,
-wave:'sawtooth',fireRate:.09,auto:true,
-chBase:8,chRecoil:4,chMax:25
+{ // 1: Melee
+name:'近战',mag:999,baseMag:999,ammo:999,reserve:0,
+damage:70,baseDamage:70,
+spread:0,recoil:0.02,
+wave:'sine',fireRate:.6,baseFireRate:.6,auto:false,
+chBase:0,chRecoil:0,chMax:0,
+speedMul:1.0,reloadTime:0,adsZoom:0,pellets:1,price:0
 },
-{
-name:'Shotgun',
-mag:8,baseMag:8,ammo:8,reserve:40,
-damage:18,baseDamage:18,
+{ // 2: Rifle
+name:'步枪',mag:30,baseMag:30,ammo:30,reserve:120,
+damage:26,baseDamage:26,
+spread:0.01,recoil:0.06,
+wave:'sawtooth',fireRate:.1,baseFireRate:.1,auto:true,
+chBase:8,chRecoil:4,chMax:25,
+speedMul:0.85,reloadTime:2.2,adsZoom:0.35,pellets:1,price:800
+},
+{ // 3: Shotgun
+name:'散弹枪',mag:8,baseMag:8,ammo:8,reserve:40,
+damage:15,baseDamage:15,
 spread:0.06,recoil:0.12,
-wave:'triangle',fireRate:.7,auto:false,
-chBase:20,chRecoil:8,chMax:40
+wave:'triangle',fireRate:.75,baseFireRate:.75,auto:false,
+chBase:20,chRecoil:8,chMax:40,
+speedMul:0.8,reloadTime:2.8,adsZoom:0,pellets:6,price:600
 },
-{
-name:'Grenade',
-mag:1,baseMag:1,ammo:1,reserve:3,
+{ // 4: Sniper
+name:'狙击枪',mag:5,baseMag:5,ammo:5,reserve:20,
+damage:120,baseDamage:120,
+spread:0.001,recoil:0.15,
+wave:'sine',fireRate:1.5,baseFireRate:1.5,auto:false,
+chBase:2,chRecoil:4,chMax:8,
+speedMul:0.7,reloadTime:3.2,adsZoom:0.6,pellets:1,price:1200
+},
+{ // 5: SMG
+name:'冲锋枪',mag:40,baseMag:40,ammo:40,reserve:200,
+damage:18,baseDamage:18,
+spread:0.025,recoil:0.04,
+wave:'square',fireRate:.06,baseFireRate:.06,auto:true,
+chBase:12,chRecoil:3,chMax:30,
+speedMul:0.9,reloadTime:1.8,adsZoom:0.15,pellets:1,price:1000
+},
+{ // 6: Grenade
+name:'手雷',mag:1,baseMag:1,ammo:1,reserve:3,
 damage:100,baseDamage:100,
 spread:0,recoil:0.01,
-wave:'sine',fireRate:999,auto:false,
-chBase:8,chRecoil:0,chMax:8
+wave:'sine',fireRate:999,baseFireRate:999,auto:false,
+chBase:8,chRecoil:0,chMax:8,
+speedMul:1.0,reloadTime:0,adsZoom:0,pellets:1,price:0
 }
 ];
+
+// player weapon inventory
+const playerWeapons={
+ownedPrimaries:[true,false,false,false], // Rifle, Shotgun, Sniper, SMG (Rifle free at start)
+primarySlots:[2,-1], // weapon indices in primary slots, -1=empty
+currentPrimary:0 // 0 or 1, which slot is active
+};
 // crosshair color config
 const crosshairConfig={color:'#ffffff',outlineColor:'#000000',outlineWidth:1,opacity:1.0,dotColor:'#ffffff',dotOpacity:1.0};
 (function(){
@@ -69,7 +100,10 @@ function updateCrosshair(){
     applyCrosshairStyle();
 }
 
-let currentWeapon=1;
+let currentWeapon=2; // start with rifle (free primary)
+const primaryMap=[2,3,4,5]; // Rifle, Shotgun, Sniper, SMG
+function isPrimary(wid){return wid>=2&&wid<=5;}
+function isDefaultOwned(wid){return wid===0||wid===1||wid===6;}
 
 updateCrosshair();
 let reloading=false;
@@ -77,6 +111,101 @@ let fireCooldown=0;
 let recoilX = 0;
 let recoilY = 0;
 let adsLerp = 0;
+
+function switchWeapon(id){
+
+if(
+    paused ||
+    gameOver ||
+    player.sliding ||
+    player.slideStunTimer > 0
+)return;
+
+if(grenadeState==='charging'){
+    cancelCharge();
+}
+
+if(switchingWeapon)return;
+if(currentWeapon===id)return;
+
+// check if player owns this weapon
+if(isPrimary(id)&&!playerWeapons.ownedPrimaries[primaryMap.indexOf(id)])return;
+
+switchingWeapon=true;
+
+const oldModel=currentWeaponModel;
+
+let down=0;
+
+const out=setInterval(()=>{
+
+oldModel.position.y-=0.08;
+
+down+=0.08;
+
+if(down>=1){
+
+clearInterval(out);
+
+oldModel.visible=false;
+
+currentWeapon=id;
+
+// melee and grenade: disable ADS
+if(id===1||id===6)player.ads=false;
+
+// update primary slot tracking
+const pi=primaryMap.indexOf(id);
+if(pi>=0){
+    if(playerWeapons.primarySlots[0]===id)playerWeapons.currentPrimary=0;
+    else if(playerWeapons.primarySlots[1]===id)playerWeapons.currentPrimary=1;
+}
+
+updateHUD();
+updateCrosshair();
+
+const newModel=weaponModels[id];
+
+currentWeaponModel=newModel;
+
+newModel.visible=true;
+newModel.position.y=-1.3;
+
+const inn=setInterval(()=>{
+
+newModel.position.y+=(weaponSwitchTargetY-newModel.position.y)*0.25;
+
+if(Math.abs(newModel.position.y-weaponSwitchTargetY)<0.02){
+
+newModel.position.y=weaponSwitchTargetY;
+
+clearInterval(inn);
+
+switchingWeapon=false;
+}
+
+},16);
+}
+
+},16);
+}
+
+// cycle primary weapons
+function cyclePrimary(){
+    if(paused||gameOver||player.sliding||player.slideStunTimer>0)return;
+    if(switchingWeapon)return;
+    // if current weapon is not a primary, switch to last used primary
+    if(!isPrimary(currentWeapon)){
+        const wid=playerWeapons.primarySlots[playerWeapons.currentPrimary];
+        if(wid>=0)switchWeapon(wid);
+        return;
+    }
+    // if we have 2 primaries, swap between them
+    if(playerWeapons.primarySlots[0]>=0&&playerWeapons.primarySlots[1]>=0){
+        playerWeapons.currentPrimary=playerWeapons.currentPrimary===0?1:0;
+        switchWeapon(playerWeapons.primarySlots[playerWeapons.currentPrimary]);
+    }
+}
 // ===== 命中/击杀反馈系统 =====
 let hitMarkerTimer = 0;
 let hitMarkerType = 'none';
@@ -530,10 +659,103 @@ function createGrenadeVM(){
     return g;
 }
 
+function createMelee(){
+    const g = new THREE.Group();
+    // blade
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.45, 0.02), matMetal);
+    blade.position.set(0, 0.1, -0.15);
+    blade.castShadow = true;
+    blade.name = 'keep_in_ads';
+    g.add(blade);
+    // handle
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.06), matPolymer);
+    handle.position.set(0, -0.15, 0);
+    handle.name = 'hide_in_ads';
+    g.add(handle);
+    // guard
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.05), matMetal);
+    guard.position.set(0, -0.04, 0);
+    guard.name = 'hide_in_ads';
+    g.add(guard);
+    return g;
+}
+
+function createSniper(){
+    const g = new THREE.Group();
+    // body/receiver
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.5), matMetal);
+    receiver.position.set(0, 0, 0);
+    receiver.castShadow = true;
+    receiver.name = 'keep_in_ads';
+    g.add(receiver);
+    // long barrel
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 8), matMetal);
+    barrel.rotation.x = Math.PI/2;
+    barrel.position.set(0, 0.02, -0.7);
+    barrel.name = 'keep_in_ads';
+    g.add(barrel);
+    // scope (large)
+    const scopeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 8), matMetal);
+    scopeBody.rotation.x = Math.PI/2;
+    scopeBody.position.set(0, 0.18, 0);
+    scopeBody.name = 'keep_in_ads';
+    g.add(scopeBody);
+    // bipod
+    const bipodL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.4, 0.03), matPolymer);
+    bipodL.position.set(-0.06, -0.28, -0.15);
+    bipodL.name = 'hide_in_ads';
+    g.add(bipodL);
+    const bipodR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.4, 0.03), matPolymer);
+    bipodR.position.set(0.06, -0.28, -0.15);
+    bipodR.name = 'hide_in_ads';
+    g.add(bipodR);
+    // stock
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.4), matPolymer);
+    stock.position.set(0, -0.02, 0.45);
+    stock.name = 'hide_in_ads';
+    g.add(stock);
+    return g;
+}
+
+function createSMG(){
+    const g = new THREE.Group();
+    // compact body
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, 0.35), matMetal);
+    body.position.set(0, 0, 0);
+    body.castShadow = true;
+    body.name = 'keep_in_ads';
+    g.add(body);
+    // short barrel
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), matMetal);
+    barrel.rotation.x = Math.PI/2;
+    barrel.position.set(0, 0.02, -0.28);
+    barrel.name = 'keep_in_ads';
+    g.add(barrel);
+    // folding stock
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.25), matPolymer);
+    stock.position.set(0, -0.04, 0.3);
+    stock.name = 'hide_in_ads';
+    g.add(stock);
+    // grip
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.2, 0.1), matPolymer);
+    grip.position.set(0, -0.2, 0.15);
+    grip.name = 'hide_in_ads';
+    g.add(grip);
+    // long mag
+    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.35, 0.12), matPolymer);
+    mag.position.set(0, -0.38, 0.1);
+    mag.name = 'hide_in_ads';
+    g.add(mag);
+    return g;
+}
+
 const weaponModels = [
     createPistol(),
+    createMelee(),
     createRifle(),
     createShotgun(),
+    createSniper(),
+    createSMG(),
     createGrenadeVM()
 ];
 
@@ -544,79 +766,14 @@ weaponModels.forEach(v => {
     v.visible = false;
 });
 
-weaponModels[1].visible = true;
+weaponModels[2].visible = true; // rifle visible by default
 
-let currentWeaponModel = weaponModels[1];
+let currentWeaponModel = weaponModels[2];
 let switchingWeapon = false;
 let weaponSwitchTargetY = -0.35;
 
 scene.add(camera);
 
-function switchWeapon(id){
-
-if(
-    paused ||
-    gameOver ||
-    player.sliding ||
-    player.slideStunTimer > 0
-)return;
-
-if(grenadeState==='charging'){
-    cancelCharge();
-}
-
-if(switchingWeapon)return;
-
-if(currentWeapon===id)return;
-
-switchingWeapon=true;
-
-const oldModel=currentWeaponModel;
-
-let down=0;
-
-const out=setInterval(()=>{
-
-oldModel.position.y-=0.08;
-
-down+=0.08;
-
-if(down>=1){
-
-clearInterval(out);
-
-oldModel.visible=false;
-
-currentWeapon=id;
-
-updateHUD();
-updateCrosshair();
-
-const newModel=weaponModels[id];
-
-currentWeaponModel=newModel;
-
-newModel.visible=true;
-newModel.position.y=-1.3;
-
-const inn=setInterval(()=>{
-
-newModel.position.y+=(weaponSwitchTargetY-newModel.position.y)*0.25;
-
-if(Math.abs(newModel.position.y-weaponSwitchTargetY)<0.02){
-
-newModel.position.y=weaponSwitchTargetY;
-
-clearInterval(inn);
-
-switchingWeapon=false;
-}
-
-},16);
-}
-
-},16);
-}
 //////////////////////////////////////////////////////////////
 // ===== 音频 =====
 //////////////////////////////////////////////////////////////
@@ -896,35 +1053,112 @@ showCenterText('HEADSHOT','gold',600);
 // ===== 射击 =====
 //////////////////////////////////////////////////////////////
 
+let meleeSide=0; // 0=left slash, 1=right slash
+let meleeHolding=false;
+let meleeHoldTimer=0;
+
 document.addEventListener('mousedown',e=>{
 if(e.button===0){
 
     mouseDown=true;
 
-    if(currentWeapon===3){
+    if(currentWeapon===6){
         if(grenadeState==='idle'){
             startCharge();
         }
+    }else if(currentWeapon===1){
+        meleeHolding=true;
+        meleeHoldTimer=0;
+        meleeSide=meleeSide===0?1:0; // alternate
+        meleeDoSlash('light');
     }else{
         shoot();
     }
 }
 if(e.button===2){
-
-if(!player.sprinting && !player.sliding){
-    player.ads = !player.ads;
-}
+    if(currentWeapon===1){
+        // melee heavy attack
+        meleeDoSlash('heavy');
+    }else if(!player.sprinting && !player.sliding){
+        player.ads = !player.ads;
+    }
 }
 });
 
 document.addEventListener('mouseup',e=>{
 if(e.button===0){
     mouseDown=false;
-    if(currentWeapon===3 && grenadeState==='charging'){
+    meleeHolding=false;
+    if(currentWeapon===6 && grenadeState==='charging'){
         releaseGrenade();
     }
 }
 });
+
+function meleeDoSlash(type){
+    if(fireCooldown>0)return;
+    const w=weapons[1];
+    const dmg=type==='heavy'?w.damage*2:w.damage;
+    const range=type==='heavy'?3.0:2.5;
+    const cd=type==='heavy'?1.2:0.5;
+    fireCooldown=cd;
+
+    const forward=tempForward;
+    camera.getWorldDirection(forward);
+    forward.y=0;
+    const meleePos=tempV;
+    meleePos.copy(camera.position);
+    meleePos.addScaledVector(forward,range*0.6);
+    meleePos.y-=0.5;
+
+    // sweep side offset
+    const sideOffset=type==='heavy'?0:(meleeSide===0?-0.8:0.8);
+    const right=tempRight;
+    right.set(-forward.z,0,forward.x);
+    meleePos.addScaledVector(right,sideOffset);
+
+    for(const enemy of enemies){
+        if(!enemy.alive)continue;
+        const dist=enemy.mesh.position.distanceTo(meleePos);
+        if(dist<range){
+            enemy.hp-=dmg;
+            spawnDamageNumber(enemy.mesh.position,dmg,type==='heavy'?'headshot':'normal');
+            enemy.body.material.color.set(0xffffff);
+            enemy.flashTimer=0.06;
+            recoilX+=type==='heavy'?0.06:0.03;
+            if(enemy.hp<=0&&enemy.alive){
+                enemy.alive=false;enemy.deadTimer=1;
+                kills++;score+=type==='heavy'?150:100;
+                scoreEl.textContent=score;
+                spawnPickup(enemy.mesh.position);
+                triggerHitMarker('kill');
+                showKillIcon(enemy.type);
+                playKillConfirmSound(enemy.type);
+            }else{
+                triggerHitMarker(type==='heavy'?'head':'body');
+            }
+            sound(type==='heavy'?'kill':'hurt');
+            return;
+        }
+    }
+    sound('hurt');
+}
+
+function meleeAttack(){
+    // called from shoot() when currentWeapon===1 (legacy path)
+    meleeDoSlash('light');
+    meleeSide=meleeSide===0?1:0;
+}
+
+function updateMeleeHold(dt){
+    if(!meleeHolding||currentWeapon!==1)return;
+    meleeHoldTimer+=dt;
+    if(meleeHoldTimer>=0.45&&fireCooldown<=0){
+        meleeHoldTimer=0;
+        meleeSide=meleeSide===0?1:0;
+        meleeDoSlash('light');
+    }
+}
 
 function shoot(){
 
@@ -937,14 +1171,14 @@ if(
     player.slideStunTimer > 0
 )return;
 
-if(currentWeapon===3)return; // grenade uses charge mechanic instead
+if(currentWeapon===6)return; // grenade uses charge mechanic instead
 
 const w=weapons[currentWeapon];
 if(fireCooldown>0)return;
 
 fireCooldown = w.fireRate;
 
-if(w.ammo<=0){
+if(currentWeapon!==1 && w.ammo<=0){
 
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
@@ -968,7 +1202,7 @@ if(w.ammo<=0){
     return;
 }
 
-w.ammo--;
+if(currentWeapon!==1)w.ammo--;
 updateHUD();
 
 sound('gun');
@@ -1009,7 +1243,13 @@ if (currentWeapon === 1) {
     }
 }
 
-const pellets = currentWeapon===2?5:1;
+// use weapon's pellet count
+const pellets = w.pellets||1;
+// melee attack (short range, no projectiles)
+if(currentWeapon===1){
+    meleeAttack();
+    return;
+}
 
 for(let i=0;i<pellets;i++){
 
@@ -1104,7 +1344,7 @@ wallHits[0].distance
 
     let damage=w.damage;
 
-    if(currentWeapon===2){
+    if(w.name==='散弹枪'){
 
         damage*=1.2;
     }
@@ -1380,7 +1620,7 @@ if(
 
 function reload(){
 
-if(currentWeapon===3)return; // grenade auto-reloads
+if(currentWeapon===6||currentWeapon===1)return;
 
 const w=weapons[currentWeapon];
 
@@ -1390,7 +1630,7 @@ if(w.reserve<=0)return;
 
 reloading=true;
 
-const reloadTime=1200*(1-0.15*player.upgrades.reload);
+const reloadTime=(w.reloadTime||1.5)*1000*(1-0.15*player.upgrades.reload);
 const soundDelay=reloadTime/1200*350;
 
 [600,500,400].forEach((freq,i)=>{
@@ -1441,6 +1681,13 @@ updateHUD();
 function damage(v){
 
 if(player.invincible)return;
+
+if(player.armor>0){
+    const absorbed=Math.min(player.armor,Math.floor(v*0.5));
+    player.armor-=absorbed;
+    v-=absorbed;
+    document.getElementById('armorVal').textContent=player.armor;
+}
 
 player.hp-=v;
 
@@ -1534,7 +1781,7 @@ hpEl.textContent=player.hp;
 pickupTextShow('+25 HP','#00ff88');
 }
 else if(p.type==='grenade'){
-weapons[3].reserve++;
+weapons[6].reserve++;
 updateHUD();
 pickupTextShow('+Grenade','#ffdd44');
 }
@@ -1617,7 +1864,7 @@ function createGrenadeMesh(){
 
 function startCharge(){
     if(grenadeState!=='idle')return;
-    if(weapons[3].ammo<=0){
+    if(weapons[6].ammo<=0){
         // empty click sound
         const osc=audioCtx.createOscillator();
         const gain=audioCtx.createGain();
@@ -1686,7 +1933,7 @@ function releaseGrenade(){
 }
 
 function throwGrenade(chargeDuration){
-    const w=weapons[3];
+    const w=weapons[6];
     if(w.ammo<=0)return;
 
     w.ammo--;
@@ -1823,7 +2070,7 @@ function explodeGrenade(g){
         if(!enemy.alive)continue;
         const dist=enemy.mesh.position.distanceTo(pos);
         if(dist<=8){
-            const dmg=weapons[3].damage*Math.max(0,1-dist/8);
+            const dmg=weapons[6].damage*Math.max(0,1-dist/8);
             enemy.hp-=dmg;
             enemy.body.material.color.set(0xffffff);
             enemy.flashTimer=0.1;
@@ -1864,7 +2111,7 @@ function explodeGrenade(g){
     if(boss&&boss.alive&&!boss.dead){
         const bdist=boss.mesh.position.distanceTo(pos);
         if(bdist<=8){
-            const bdmg=weapons[3].damage*Math.max(0,1-bdist/8);
+            const bdmg=weapons[6].damage*Math.max(0,1-bdist/8);
             boss.hp-=bdmg;
             spawnDamageNumber(pos,bdmg,'headshot');
             if(boss.hp<=0){

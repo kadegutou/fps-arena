@@ -77,6 +77,7 @@ if(
 
 updatePlayer(gameDt);
 updateWeapon(gameDt);
+updateMeleeHold(gameDt);
 updatePickups(gameDt);
 updateBarrelsAndFragments(gameDt);
 updateBulletMarks(gameDt);

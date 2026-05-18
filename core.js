@@ -858,6 +858,32 @@ function generateCityBlock(){
 generateCityBlock();
 
 //////////////////////////////////////////////////////////////
+// ===== 商店标记 =====
+//////////////////////////////////////////////////////////////
+
+const shopLocation={x:0,z:0}; // center of map
+
+// visual shop marker (glowing beacon)
+const shopMarkerGeo=new THREE.CylinderGeometry(1.5,1.5,0.5,8);
+const shopMarkerMat=new THREE.MeshStandardMaterial({color:0xffcc00,emissive:0xff8800,emissiveIntensity:0.8});
+const shopMarker=new THREE.Mesh(shopMarkerGeo,shopMarkerMat);
+shopMarker.position.set(shopLocation.x,0.25,shopLocation.z);
+shopMarker.castShadow=true;
+scene.add(shopMarker);
+
+// shop pillar (tall visible marker)
+const pillarGeo=new THREE.CylinderGeometry(0.3,0.4,8,8);
+const pillarMat=new THREE.MeshStandardMaterial({color:0xffcc00,emissive:0x442200,emissiveIntensity:0.5});
+const pillar=new THREE.Mesh(pillarGeo,pillarMat);
+pillar.position.set(shopLocation.x,4,shopLocation.z);
+scene.add(pillar);
+
+// rotating beacon light
+const shopLight=new THREE.PointLight(0xffcc00,3,40);
+shopLight.position.set(shopLocation.x,8,shopLocation.z);
+scene.add(shopLight);
+
+//////////////////////////////////////////////////////////////
 // ===== 飘尘粒子系统 =====
 //////////////////////////////////////////////////////////////
 

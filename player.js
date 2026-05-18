@@ -7,6 +7,7 @@ const player={
 height:1.8,
 targetHeight:1.8,
 hp:100,
+armor:0,
 speed:11,
 baseSpeed:11,
 sprintSpeed:18,
@@ -30,7 +31,7 @@ vaultDuration:0.4,
 vaultStart:new THREE.Vector3(),
 vaultTarget:new THREE.Vector3(),
 vaultHeight:0,
-upgrades:{damage:0,mag:0,speed:0,reload:0}
+upgrades:{damage:0,fireRate:0,mag:0,speed:0,reload:0}
 };
 
 // spawn at map center
@@ -41,16 +42,18 @@ camera.position.set(0,player.height,0);
 
 const upgradeDefs=[
 {key:'damage',name:'火力升级',desc:'武器伤害 +10%',cost:200,max:5},
+{key:'fireRate',name:'射速升级',desc:'开火速率 +10%',cost:150,max:5},
 {key:'mag',name:'扩容弹匣',desc:'弹匣容量 +5',cost:150,max:5},
-{key:'speed',name:'轻装上阵',desc:'玩家移速 +8%',cost:150,max:3},
-{key:'reload',name:'快速换弹',desc:'换弹时间 -15%',cost:150,max:3}
+{key:'speed',name:'轻装上阵',desc:'玩家移速 +8%',cost:150,max:5},
+{key:'reload',name:'快速换弹',desc:'换弹时间 -15%',cost:150,max:5}
 ];
 
 function applyUpgrades(){
     for(let wi=0;wi<weapons.length;wi++){
         const w=weapons[wi];
         w.damage=Math.round(w.baseDamage*(1+0.1*player.upgrades.damage));
-        if(wi!==3) w.mag=w.baseMag+5*player.upgrades.mag;
+        w.fireRate=w.baseFireRate*(1-0.1*(player.upgrades.fireRate||0));
+        if(wi!==6&&wi!==1) w.mag=w.baseMag+5*(player.upgrades.mag||0);
     }
     player.baseSpeed=11*(1+0.08*player.upgrades.speed);
 }
@@ -182,17 +185,20 @@ if(e.code==='ControlLeft' || e.code==='ControlRight'){
     }
 }
 
-if(e.code==='Digit1') switchWeapon(0);
-if(e.code==='Digit2') switchWeapon(1);
-if(e.code==='Digit3') switchWeapon(2);
+if(e.code==='Digit1') cyclePrimary();
+if(e.code==='Digit2') switchWeapon(0); // pistol
+if(e.code==='Digit3') switchWeapon(1); // melee
+if(e.code==='Digit4') switchWeapon(6); // grenade
 
 if(e.code==='KeyR') reload();
 
-if(e.code==='Digit4') switchWeapon(3);
-
-if(e.code==='KeyB'){
+if(e.code==='KeyT'){
     if(!gameOver && started){
-        openShop();
+        if(shopMenu.classList.contains('hidden')){
+            openShop();
+        }else{
+            closeShop();
+        }
     }
 }
 
@@ -380,10 +386,6 @@ if(player.vaulting) return;
 // FPS 移动
 ////////////////////////////////////////////////////////////
 
-if(weapons[currentWeapon].ammo <= 0){
-    player.sprinting = false;
-}
-
 const forward = tempForward;
 
 camera.getWorldDirection(forward);
@@ -436,9 +438,10 @@ if(player.sprinting && moving && !player.sliding){
     }
 }
 
+const wSpeedMul = weapons[currentWeapon].speedMul||1;
 player.speed = player.sprinting
-? player.sprintSpeed
-: player.baseSpeed;
+? player.sprintSpeed * wSpeedMul
+: player.baseSpeed * wSpeedMul;
 
 if(moving && !player.sliding && player.slideStunTimer <= 0){
 

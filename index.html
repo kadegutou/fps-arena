@@ -37,7 +37,8 @@ z-index:20;
 
 <div id="hud">
 <div>HP: <span id="hp">100</span></div>
-<div>Weapon: <span id="weapon">Rifle</span></div>
+<div>Armor: <span id="armorVal">0</span></div>
+<div>Weapon: <span id="weapon">步枪</span></div>
 <div>Ammo: <span id="ammo">30</span></div>
 <div>Reserve: <span id="reserve">120</span></div>
 <div id="grenadeChargeWrap" style="margin-top:4px;width:120px;height:6px;background:#1a331a;border:1px solid #33ff33;opacity:0;">
@@ -128,6 +129,7 @@ overflow:hidden;
 <div id="minimap">
 <div id="minimapWalls"></div>
 <div id="minimapEnemies"></div>
+<div id="minimapCone"></div>
 <div id="minimapPlayer"></div>
 </div>
 
@@ -138,58 +140,63 @@ overflow:hidden;
 
 <div id="startMenu" class="menu">
 <h1>FPS ARENA</h1>
-<p>WASD 移动 / 鼠标视角</p>
-<p>1 2 3 切换武器</p>
-<p>R 换弹 / 空格跳跃</p>
-<button id="startBtn">Start</button>
+<div style="width:60px;height:2px;background:linear-gradient(90deg,transparent,var(--amber-dim),transparent);margin:-4px 0 16px;"></div>
+<p>WASD 移动 · 鼠标视角</p>
+<p>1 主武器 · 2 手枪 · 3 近战 · 4 手雷</p>
+<p>R 换弹 · 空格跳跃 · 右键瞄准</p>
+<p>T 商店 · Shift 冲刺 · Ctrl 滑铲</p>
+<button id="startBtn">进入战场</button>
 </div>
 
 <div id="pauseMenu" class="menu hidden">
-<h1>PAUSED</h1>
-<button id="resumeBtn">Resume</button>
-<button id="settingsBtn" style="margin-top:10px;">Settings</button>
+<h1>已暂停</h1>
+<button id="resumeBtn">继续游戏</button>
+<button id="settingsBtn" style="margin-top:8px;">准星设置</button>
 </div>
 
 <div id="crosshairSettings" class="menu hidden">
-<h2>CROSSHAIR</h2>
-<div id="chPresets" style="display:flex;gap:10px;margin:20px 0;flex-wrap:wrap;justify-content:center;max-width:400px;"></div>
-<div style="margin:15px 0;">
-<label>Custom: </label>
-<input type="color" id="chColorPicker" value="#ffffff">
+<h2>准星自定义</h2>
+<div id="chPresets" class="ch-presets-wrap"></div>
+<div style="margin:12px 0;">
+<label>颜色: <input type="color" id="chColorPicker" value="#ffffff"></label>
 </div>
-<div style="margin:15px 0;">
-<label>Opacity: <span id="chOpacityVal">100%</span></label>
-<input type="range" id="chOpacitySlider" min="0.3" max="1" step="0.05" value="1">
+<div style="margin:12px 0;">
+<label>透明度: <span id="chOpacityVal">100%</span>
+<input type="range" id="chOpacitySlider" min="0.3" max="1" step="0.05" value="1"></label>
 </div>
-<div style="margin:15px 0;">
-<label>
-<input type="checkbox" id="chOutlineCheck" checked> Black Outline
-</label>
+<div style="margin:12px 0;">
+<label><input type="checkbox" id="chOutlineCheck" checked> 黑色描边</label>
 </div>
-<button id="chSaveBtn">Apply</button>
-<button id="chBackBtn">Back</button>
+<button id="chSaveBtn">应用</button>
+<button id="chBackBtn" style="background:transparent;border:1px solid rgba(200,150,60,0.3);color:var(--text-dim);">返回</button>
 </div>
 
 <div id="endMenu" class="menu hidden">
-<h1 id="endTitle">YOU WIN</h1>
-<div
-id="stats"
-
-style="
-margin-top:20px;
-font-size:24px;
-text-align:center;
-line-height:1.8;
-"
-></div>
-<button onclick="location.reload()">Restart</button>
+<h1 id="endTitle"></h1>
+<div id="stats"></div>
+<button onclick="location.reload()">重新开始</button>
 </div>
 
 <div id="shopMenu" class="menu hidden">
-<h1>UPGRADE SHOP</h1>
-<div id="shopScore" style="margin-bottom:20px;font-size:24px;">Score: 0</div>
-<div id="shopButtons" style="display:flex;flex-direction:column;align-items:center;"></div>
-<button id="closeShopBtn" style="margin-top:20px;">CLOSE</button>
+<div class="shop-container">
+<div class="shop-header">
+<span class="shop-hdr-deco"></span>
+<h1>军械商店</h1>
+<span class="shop-hdr-deco"></span>
+</div>
+<div id="shopScore" class="shop-score"><span>CREDITS</span><b>0</b></div>
+<div class="shop-columns">
+<div class="shop-panel shop-panel-gear">
+<div class="shop-panel-label"><i>◆</i> 武器 & 补给</div>
+<div id="shopWeapons"></div>
+</div>
+<div class="shop-panel shop-panel-aug">
+<div class="shop-panel-label"><i>▲</i> 属性强化</div>
+<div id="shopBuffs"></div>
+</div>
+</div>
+<button id="closeShopBtn" class="shop-close-btn">离开商店</button>
+</div>
 </div>
 
 </div>

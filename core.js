@@ -4,17 +4,17 @@
 //////////////////////////////////////////////////////////////
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x9aa0aa,60,280);
+scene.fog = new THREE.Fog(0x8a8a94,40,260);
 
-// procedural skybox
+// procedural skybox — industrial dusk
 const skyGeo=new THREE.SphereGeometry(200,64,64);
 const skyMat=new THREE.ShaderMaterial({
     uniforms:{
-        uTopColor:{value:new THREE.Color(0x8a9bb0)},
-        uHorizonColor:{value:new THREE.Color(0xd4c5b5)},
-        uBottomColor:{value:new THREE.Color(0xb8b0a8)},
-        uOffset:{value:0.1},
-        uExponent:{value:0.8}
+        uTopColor:{value:new THREE.Color(0x3a4a5a)},
+        uHorizonColor:{value:new THREE.Color(0xafa090)},
+        uBottomColor:{value:new THREE.Color(0x7a7064)},
+        uOffset:{value:0.08},
+        uExponent:{value:0.7}
     },
     vertexShader:`varying vec3 vWorldPosition;void main(){vec4 wp=modelMatrix*vec4(position,1.0);vWorldPosition=wp.xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
     fragmentShader:`uniform vec3 uTopColor;uniform vec3 uHorizonColor;uniform vec3 uBottomColor;uniform float uOffset;uniform float uExponent;varying vec3 vWorldPosition;void main(){float h=normalize(vWorldPosition).y;float t=max(0.0,min(1.0,(h+uOffset)/(1.0+uOffset*2.0)));t=pow(t,uExponent);vec3 col=mix(uBottomColor,uHorizonColor,t);col=mix(col,uTopColor,smoothstep(0.5,0.8,t));gl_FragColor=vec4(col,1.0);}`,
@@ -37,7 +37,7 @@ renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.9;
+renderer.toneMappingExposure = 1.05;
 document.body.appendChild(renderer.domElement);
 //////////////////////////////////////////////////////////////
 // ===== UI =====
@@ -117,11 +117,11 @@ let breathTimer = 0;
 // ===== 灯光 =====
 //////////////////////////////////////////////////////////////
 
-const hemi = new THREE.HemisphereLight(0xb0c0d0,0x8a7e72,1.2);
+const hemi = new THREE.HemisphereLight(0xbcc8d4,0x6a5e54,1.0);
 scene.add(hemi);
 
-const dir = new THREE.DirectionalLight(0xe0d5c8,0.6);
-dir.position.set(30,40,20);
+const dir = new THREE.DirectionalLight(0xffeedd,0.8);
+dir.position.set(60,50,30);
 dir.castShadow=true;
 dir.shadow.mapSize.set(2048,2048);
 dir.shadow.camera.left=-80;
@@ -134,10 +134,29 @@ scene.add(dir);
 // ===== 地板 =====
 //////////////////////////////////////////////////////////////
 
+// procedural asphalt ground texture
+const groundCanvas=document.createElement('canvas');
+groundCanvas.width=512;groundCanvas.height=512;
+const gctx=groundCanvas.getContext('2d');
+gctx.fillStyle='#3a3e44';gctx.fillRect(0,0,512,512);
+for(let i=0;i<8000;i++){
+    const v=30+Math.random()*35;
+    gctx.fillStyle=`rgb(${v},${v},${v})`;
+    gctx.fillRect(Math.random()*512,Math.random()*512,2+Math.random()*3,2+Math.random()*3);
+}
+// subtle grid lines
+gctx.strokeStyle='rgba(255,255,255,0.03)';
+gctx.lineWidth=1;
+for(let x=0;x<512;x+=64){gctx.beginPath();gctx.moveTo(x,0);gctx.lineTo(x,512);gctx.stroke();}
+for(let y=0;y<512;y+=64){gctx.beginPath();gctx.moveTo(0,y);gctx.lineTo(512,y);gctx.stroke();}
+const groundTex=new THREE.CanvasTexture(groundCanvas);
+groundTex.wrapS=THREE.RepeatWrapping;groundTex.wrapT=THREE.RepeatWrapping;
+groundTex.repeat.set(20,20);
+
 const floor = new THREE.Mesh(
 new THREE.PlaneGeometry(400,400),
 new THREE.MeshStandardMaterial({
-color:0x5a6578,roughness:0.85,metalness:0.0
+map:groundTex,color:0x999999,roughness:0.9,metalness:0.05
 })
 );
 
@@ -164,9 +183,15 @@ const matCrate=new THREE.MeshStandardMaterial({color:'#4a5568',roughness:0.85,me
 const matStripe=new THREE.MeshStandardMaterial({color:'#ccbbaa',roughness:0.9,metalness:0.0});
 const matHalfWall=new THREE.MeshStandardMaterial({color:'#7f8c8d',roughness:0.9,metalness:0.0});
 const matDesk=new THREE.MeshStandardMaterial({color:'#554433',roughness:0.85,metalness:0.0});
-const matPlatform=new THREE.MeshStandardMaterial({color:'#4a5568',roughness:0.9,metalness:0.0});
+const matPlatform=new THREE.MeshStandardMaterial({color:'#4a5568',roughness:0.9,metalness:0.0,side:THREE.DoubleSide});
 const matCeiling=new THREE.MeshStandardMaterial({color:'#505560',roughness:1.0,metalness:0.0,side:THREE.DoubleSide});
 const matPillar=new THREE.MeshStandardMaterial({color:'#555a60',roughness:0.9,metalness:0.0});
+// building-specific materials
+const matFactoryWall=new THREE.MeshStandardMaterial({color:'#6b6b70',roughness:0.85,metalness:0.15});
+const matOfficeWall=new THREE.MeshStandardMaterial({color:'#8a8580',roughness:0.8,metalness:0.05});
+const matWarehouseWall=new THREE.MeshStandardMaterial({color:'#5a5d5a',roughness:0.9,metalness:0.2});
+const matRoofVent=new THREE.MeshStandardMaterial({color:'#555558',roughness:0.8,metalness:0.6});
+const matConcrete=new THREE.MeshStandardMaterial({color:'#6e6c68',roughness:0.95,metalness:0.0});
 const matCurb=new THREE.MeshStandardMaterial({color:'#555a60',roughness:0.9,metalness:0.0});
 
 function addCollider(mesh, type, heightOverride){
@@ -186,8 +211,8 @@ function addCollider(mesh, type, heightOverride){
     });
 }
 
-function createWall(x,z,w,h,d){
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),matWall);
+function createWall(x,z,w,h,d,mat){
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat||matWall);
     mesh.position.set(x,h/2,z);
     mesh.castShadow=true;
     mesh.receiveShadow=true;
@@ -478,10 +503,11 @@ function aabbOverlap(a,b){
 
 // helper: create a wall with a gap (for doorways)
 // creates up to 2 wall segments around the gap
-function createWallWithGaps(x,z,w,h,d,gaps){
+function createWallWithGaps(x,z,w,h,d,gaps,mat){
     // gaps: array of [localStart, localEnd] along the wall's long axis
     // For X-axis wall (d=0.8, thin), gap positions are in X
     // For Z-axis wall (w=0.8, thin), gap positions are in Z
+    const wallMat=mat||matWall;
     const isX=w>d+0.5; // wall along X axis
     const length=isX?w:d;
     const sorted=[...gaps].sort((a,b)=>a[0]-b[0]);
@@ -493,7 +519,7 @@ function createWallWithGaps(x,z,w,h,d,gaps){
             const segZ=isX?z:cursor+segLen/2;
             const segW=isX?segLen:w;
             const segD=isX?d:segLen;
-            const mesh=new THREE.Mesh(new THREE.BoxGeometry(segW,h,segD),matWall);
+            const mesh=new THREE.Mesh(new THREE.BoxGeometry(segW,h,segD),wallMat);
             mesh.position.set(segX,h/2,segZ);
             mesh.castShadow=true; mesh.receiveShadow=true;
             scene.add(mesh); walls.push(mesh); addCollider(mesh,'wall');
@@ -507,7 +533,7 @@ function createWallWithGaps(x,z,w,h,d,gaps){
         const segZ=isX?z:cursor+segLen/2;
         const segW=isX?segLen:w;
         const segD=isX?d:segLen;
-        const mesh=new THREE.Mesh(new THREE.BoxGeometry(segW,h,segD),matWall);
+        const mesh=new THREE.Mesh(new THREE.BoxGeometry(segW,h,segD),wallMat);
         mesh.position.set(segX,h/2,segZ);
         mesh.castShadow=true; mesh.receiveShadow=true;
         scene.add(mesh); walls.push(mesh); addCollider(mesh,'wall');
@@ -627,13 +653,13 @@ function createFactory(bx,bz,w,d){
     const hw=w/2,hd=d/2;
     const gap=8; // door width
     // North wall (z=-hd): gap at center
-    createWallWithGaps(bx,bz-hd,w,h,0.8,[[bx-hw+gap, bx-hw+2*gap]]);
+    createWallWithGaps(bx,bz-hd,w,h,0.8,[[bx-hw+gap, bx-hw+2*gap]],matFactoryWall);
     // South wall (z=hd): full
-    createWall(bx,bz+hd,w,h,0.8);
+    createWall(bx,bz+hd,w,h,0.8,matFactoryWall);
     // West wall (x=-hw): gap at center
-    createWallWithGaps(bx-hw,bz,0.8,h,d,[[bz-hd+gap, bz-hd+2*gap]]);
+    createWallWithGaps(bx-hw,bz,0.8,h,d,[[bz-hd+gap, bz-hd+2*gap]],matFactoryWall);
     // East wall (x=hw): gap at center
-    createWallWithGaps(bx+hw,bz,0.8,h,d,[[bz-hd+gap, bz-hd+2*gap]]);
+    createWallWithGaps(bx+hw,bz,0.8,h,d,[[bz-hd+gap, bz-hd+2*gap]],matFactoryWall);
     // ceiling
     createCeiling(bx,bz,w,d,h);
     // internal steel platforms
@@ -642,9 +668,8 @@ function createFactory(bx,bz,w,d){
     // rooftop railing
     createRailing(bx,bz,w,d,1.2,h);
     // rooftop cover: AC units, vents
-    const roofMat=new THREE.MeshStandardMaterial({color:0x777777,metalness:0.5,roughness:0.6});
     for(let i=0;i<3;i++){
-        const ac=new THREE.Mesh(new THREE.BoxGeometry(3,2+Math.random(),2),roofMat);
+        const ac=new THREE.Mesh(new THREE.BoxGeometry(3,2+Math.random(),2),matRoofVent);
         ac.position.set(bx-hw*0.4+i*hw*0.4,h+1,bz+hd*0.2);
         ac.castShadow=true; scene.add(ac); addCollider(ac,'wall',4);
     }
@@ -671,13 +696,13 @@ function createOffice(bx,bz,w,d){
     const hw=w/2,hd=d/2;
     const gap=3; // main door
     // North: full wall (back of building)
-    createWall(bx,bz-hd,w,h,0.8);
+    createWall(bx,bz-hd,w,h,0.8,matOfficeWall);
     // South: main entrance (gap at center)
-    createWallWithGaps(bx,bz+hd,w,h,0.8,[[bx-gap,bx+gap]]);
+    createWallWithGaps(bx,bz+hd,w,h,0.8,[[bx-gap,bx+gap]],matOfficeWall);
     // West: side door
-    createWallWithGaps(bx-hw,bz,0.8,h,d,[[bz+hd*0.3,bz+hd*0.3+3]]);
+    createWallWithGaps(bx-hw,bz,0.8,h,d,[[bz+hd*0.3,bz+hd*0.3+3]],matOfficeWall);
     // East: full
-    createWall(bx+hw,bz,0.8,h,d);
+    createWall(bx+hw,bz,0.8,h,d,matOfficeWall);
     // ceiling
     createCeiling(bx,bz,w,d,h);
     // 2nd floor (at y=4)
@@ -725,13 +750,13 @@ function createWarehouse(bx,bz,w,d){
     const hw=w/2,hd=d/2;
     const gap=6;
     // North: full
-    createWall(bx,bz-hd,w,h,0.8);
+    createWall(bx,bz-hd,w,h,0.8,matWarehouseWall);
     // South: loading dock gap
-    createWallWithGaps(bx,bz+hd,w,h,0.8,[[bx-gap,bx+gap]]);
+    createWallWithGaps(bx,bz+hd,w,h,0.8,[[bx-gap,bx+gap]],matWarehouseWall);
     // West: entrance
-    createWallWithGaps(bx-hw,bz,0.8,h,d,[[bz-hd*0.3,bz-hd*0.3+5]]);
+    createWallWithGaps(bx-hw,bz,0.8,h,d,[[bz-hd*0.3,bz-hd*0.3+5]],matWarehouseWall);
     // East: full
-    createWall(bx+hw,bz,0.8,h,d);
+    createWall(bx+hw,bz,0.8,h,d,matWarehouseWall);
     // ceiling with beams
     createCeiling(bx,bz,w,d,h);
     // ceiling beams

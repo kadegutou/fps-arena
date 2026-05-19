@@ -20,6 +20,8 @@ desktop.ini
 
 # Claude
 .claude/
+CLAUDE.md
+CODEBASE.md
 
 # Node
 node_modules/
